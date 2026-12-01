@@ -14,7 +14,7 @@
         <div class="chips registry-tabs" role="group" aria-label="Tipo de categoria">
             @foreach (var kind in Kinds)
             {
-                <button type="button" class="chip @(_kind == kind ? "on" : null)" aria-pressed="@(_kind == kind ? "true" : "false")" data-kind-tab="@kind" @onclick="() => _kind = kind">@KindTabLabel(kind)</button>
+                <button type="button" class="chip @(_kind == kind ? "on" : null)" aria-pressed="@(_kind == kind ? "true" : "false")" data-kind-tab="@kind" @onclick="() => _kind = kind">@SubcategoryLabels.KindPlural(kind)</button>
             }
         </div>
     </Toolbar>
@@ -156,6 +156,4 @@
         if (result.Succeeded) { Snackbar.Add("Cadastro desativado.", Severity.Success); }
         await ReloadAsync();
     }
-
-    private static string KindTabLabel(CategoryKind kind) => kind switch { CategoryKind.Income => "Receitas", CategoryKind.Transfer => "Transferências", _ => "Despesas" };
 }
