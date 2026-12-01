@@ -46,6 +46,8 @@ A imagem aparece numa área quadrada com o círculo final marcado: arrastar posi
 
 Nenhum controle aberto pode ter a aparência do Windows ou do navegador. `wwwroot/js/pickers.js` mantém os elementos HTML e o `@bind` do Blazor, mas substitui a parte aberta: lista do select, calendário, seletor de mês, sugestões de `datalist`, mensagens de validação e dicas de `title`. Ao escolher, grava o valor no campo e dispara `input` e `change`.
 
+Na lista do select, uma `<option>` pode ter `data-list-label`: esse texto aparece só na lista aberta, e o campo fechado continua mostrando o texto da option. Sem o atributo, a lista usa o texto da option. Serve para encurtar itens quando o título do `optgroup` já diz o que o texto fechado precisa dizer, como o tipo da subcategoria em Descrições ([#160](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/160)).
+
 A data digitada não chega ao Blazor a cada tecla ([#127](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/127)). Enquanto os segmentos estão pela metade o campo nativo vale vazio, e o `@bind` de um `DateOnly` trocaria esse vazio por 01/01/0001. `pickers.js` retém os eventos do teclado e só entrega o valor ao sair do campo ou no Enter. Data incompleta ou obrigatória vazia não é entregue: num formulário a validação avisa ao salvar; fora dele o campo volta ao último valor. Campo ligado a `DateOnly` sem nulo precisa de `required`.
 
 A exceção é a janela de escolha de arquivos, que pertence ao sistema operacional. O campo em si segue os tokens.

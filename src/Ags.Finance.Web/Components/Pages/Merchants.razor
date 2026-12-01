@@ -59,7 +59,7 @@
     }
 
     private string SubcategoryLabel(MerchantDetails item) =>
-        _subcategories.FirstOrDefault(x => x.ExternalId == item.DefaultSubcategoryExternalId)?.DisplayName.Replace(" > ", " › ", StringComparison.Ordinal) ?? "Sem padrão";
+        _subcategories.FirstOrDefault(x => x.ExternalId == item.DefaultSubcategoryExternalId) is { } subcategory ? SubcategoryLabels.WithKind(subcategory) : "Sem padrão";
 
     private IReadOnlyList<RowAction> ActionsFor(MerchantDetails item)
     {
