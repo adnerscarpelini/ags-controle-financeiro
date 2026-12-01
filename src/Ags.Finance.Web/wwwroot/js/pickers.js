@@ -120,7 +120,8 @@
         var start = -1;
         function addFrom(option) {
             if (option.hidden) { return; }
-            var option_ = addOption(list, option.textContent.trim(), option.selected, option.disabled, function () {
+            // data-list-label: texto mais curto na lista aberta, quando o grupo já diz o que o texto fechado precisa dizer.
+            var option_ = addOption(list, (option.dataset.listLabel || option.textContent).trim(), option.selected, option.disabled, function () {
                 var changed = select.value !== option.value;
                 var target = select;
                 close();

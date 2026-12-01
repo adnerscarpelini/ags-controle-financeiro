@@ -65,6 +65,74 @@ public sealed class MerchantPageTests
     }
 
     [Fact]
+    public async Task TheDefaultSubcategoryListIsGroupedByKindAndShowsTheKind()
+    {
+        await using var ui = await RegistryUi.CreateAsync();
+        var classifications = ui.Context.Services.GetRequiredService<IClassificationCatalog>();
+        var expenseRaise = await AddSubcategoryAsync(classifications, "Reajuste", CategoryKind.Expense, "Reajuste");
+        await AddSubcategoryAsync(classifications, "Casa", CategoryKind.Expense, "Aluguel");
+        var incomeRaise = await AddSubcategoryAsync(classifications, "Reajuste", CategoryKind.Income, "Reajuste");
+        await AddSubcategoryAsync(classifications, "Salário", CategoryKind.Income, "Mensal");
+        var page = ui.Context.Render<Merchants>();
+
+        await page.WaitForElement("[data-registry-new]").ClickAsync(new MouseEventArgs());
+        ui.Dialogs.WaitForAssertion(() => Assert.Equal(2, ui.Dialogs.FindAll("#merchant-subcategory optgroup").Count));
+        var select = ui.Dialogs.Find("#merchant-subcategory");
+
+        var first = select.Children[0];
+        Assert.Equal("OPTION", first.TagName);
+        Assert.Equal("Sem padrão", first.TextContent);
+        var groups = select.QuerySelectorAll("optgroup");
+        Assert.Equal(["Despesas", "Receitas"], groups.Select(x => x.GetAttribute("label")));
+        Assert.Equal(["Casa › Aluguel · Despesa", "Reajuste › Reajuste · Despesa"], groups[0].QuerySelectorAll("option").Select(x => x.TextContent));
+        Assert.Equal(["Reajuste › Reajuste · Receita", "Salário › Mensal · Receita"], groups[1].QuerySelectorAll("option").Select(x => x.TextContent));
+        Assert.Equal(["Reajuste › Reajuste", "Salário › Mensal"], groups[1].QuerySelectorAll("option").Select(x => x.GetAttribute("data-list-label")));
+        Assert.Equal(expenseRaise.ToString(), groups[0].QuerySelector("[data-list-label='Reajuste › Reajuste']")!.GetAttribute("value"));
+        Assert.Equal(incomeRaise.ToString(), groups[1].QuerySelector("[data-list-label='Reajuste › Reajuste']")!.GetAttribute("value"));
+
+        await ui.Dialogs.Find("#merchant-name").InputAsync("Empresa Exemplo");
+        await ui.Dialogs.Find("#merchant-subcategory").ChangeAsync(incomeRaise.ToString());
+        await ui.Dialogs.Find("#merchant-form").SubmitAsync(EventArgs.Empty);
+
+        var merchant = Assert.Single(await ui.Context.Services.GetRequiredService<IMerchantCatalog>().FindAsync());
+        Assert.Equal(incomeRaise, merchant.DefaultSubcategoryExternalId);
+        page.WaitForAssertion(() => Assert.Contains("Reajuste › Reajuste · Receita", RegistryUi.Row(page, "Empresa Exemplo").TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ATransferSubcategoryGetsItsOwnGroupAndADeactivatedDefaultStaysSelected()
+    {
+        await using var ui = await RegistryUi.CreateAsync();
+        var classifications = ui.Context.Services.GetRequiredService<IClassificationCatalog>();
+        await AddSubcategoryAsync(classifications, "Mercado", CategoryKind.Expense, "Feira");
+        await AddSubcategoryAsync(classifications, "Movimentação", CategoryKind.Transfer, "Resgate");
+        var oldDefault = await AddSubcategoryAsync(classifications, "Prêmios", CategoryKind.Income, "Sorteio");
+        await AddSubcategoryAsync(classifications, "Prêmios", CategoryKind.Income, "Bônus");
+        await ui.Context.Services.GetRequiredService<IMerchantCatalog>().SaveAsync(null, "Loja Exemplo", oldDefault);
+        Assert.True((await classifications.DeactivateAsync(oldDefault, subcategory: true)).Succeeded);
+        var page = ui.Context.Render<Merchants>();
+
+        page.WaitForAssertion(() => Assert.Contains("Prêmios › Sorteio · Receita", RegistryUi.Row(page, "Loja Exemplo").TextContent, StringComparison.Ordinal));
+        await RegistryUi.Row(page, "Loja Exemplo").QuerySelector("[data-action=edit]")!.ClickAsync(new MouseEventArgs());
+        ui.Dialogs.WaitForAssertion(() => Assert.Equal(3, ui.Dialogs.FindAll("#merchant-subcategory optgroup").Count));
+        var select = ui.Dialogs.Find("#merchant-subcategory");
+
+        var groups = select.QuerySelectorAll("optgroup");
+        Assert.Equal(["Despesas", "Receitas", "Transferências"], groups.Select(x => x.GetAttribute("label")));
+        Assert.Equal(["Prêmios › Bônus · Receita", "Prêmios › Sorteio · Receita"], groups[1].QuerySelectorAll("option").Select(x => x.TextContent));
+        Assert.Equal(["Movimentação › Resgate · Transferência"], groups[2].QuerySelectorAll("option").Select(x => x.TextContent));
+        Assert.Equal(oldDefault.ToString(), select.GetAttribute("value"));
+    }
+
+    private static async Task<Guid> AddSubcategoryAsync(IClassificationCatalog classifications, string category, CategoryKind kind, string subcategory)
+    {
+        var categories = await classifications.GetCategoriesAsync(activeOnly: false);
+        var categoryId = categories.FirstOrDefault(x => x.Name == category && x.Kind == kind)?.ExternalId
+            ?? (await classifications.SaveCategoryAsync(null, category, kind)).ExternalId!.Value;
+        return (await classifications.SaveSubcategoryAsync(null, categoryId, subcategory)).ExternalId!.Value;
+    }
+
+    [Fact]
     public async Task AnEmptyRegistryGuidesToCreateTheFirst()
     {
         await using var ui = await RegistryUi.CreateAsync();
