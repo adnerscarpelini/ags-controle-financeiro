@@ -28,6 +28,8 @@
     --color-income: light-dark(#0A7A4B, #3DDC97);
     --color-expense: light-dark(#C82A43, #FF6B81);
     --color-warning: light-dark(#8F5E00, #F4B740);
+    /* Azul só das notificações de dica (issue 165): informação, sem urgência. */
+    --color-info: light-dark(#1A66C8, #6CB6FF);
 
     /* Cores de banco: somente em texto, em peso normal */
     --color-bank-itau: light-dark(#9A3412, #FB923C);
@@ -105,6 +107,7 @@
     --color-income-soft: light-dark(rgb(10 122 75 / 0.09), rgb(61 220 151 / 0.12));
     --color-expense-soft: light-dark(rgb(200 42 67 / 0.08), rgb(255 107 129 / 0.12));
     --color-warning-soft: light-dark(rgb(143 94 0 / 0.1), rgb(244 183 64 / 0.13));
+    --color-info-soft: light-dark(rgb(26 102 200 / 0.09), rgb(108 182 255 / 0.13));
     --color-glow: light-dark(rgb(101 68 224 / 0.1), rgb(124 92 255 / 0.24));
     --color-segment-on: light-dark(#FFFFFF, #2E2E3C);
     --color-knob: #FFFFFF;

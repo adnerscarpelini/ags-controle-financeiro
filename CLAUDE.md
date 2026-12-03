@@ -117,6 +117,7 @@ Tema **escuro por padrão** (claro e automático nas preferências), limpo e mod
 | `Income` | `#0A7A4B` | `#3DDC97` | receitas |
 | `Expense` | `#C82A43` | `#FF6B81` | despesas, atraso, excesso e erro |
 | `Warning` | `#8F5E00` | `#F4B740` | pendências e alertas |
+| `Info` | `#1A66C8` | `#6CB6FF` | notificações de dica |
 
 - Componentes do **MudBlazor** ([decisão](docs/architecture/ui-library.md)), com `AppTheme` espelhando os tokens, e CSS próprio só com os tokens. O tema é preferência do usuário (escuro, claro ou automático; ver `docs/preferences/settings.md`), mas o escuro é o padrão. Cada token é `light-dark(claro, escuro)` e todo texto mantém contraste mínimo 4,5:1 nos dois temas.
 - Nada carregado de CDN: fontes, scripts e ícones são servidos pela própria aplicação.

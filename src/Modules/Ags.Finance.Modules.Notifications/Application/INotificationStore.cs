@@ -10,4 +10,10 @@ internal interface INotificationStore
 
     /// <summary>Notificações com data de referência a partir de <paramref name="since"/>, das mais recentes para as mais antigas.</summary>
     Task<IReadOnlyList<Notification>> ListSinceAsync(DateOnly since, CancellationToken cancellationToken);
+
+    /// <summary>Marca a notificação como lida (se ainda não estava) e a devolve; <c>null</c> se ela não existe.</summary>
+    Task<Notification?> MarkAsReadAsync(Guid externalId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Marca como lidas todas as não lidas.</summary>
+    Task MarkAllAsReadAsync(DateTimeOffset now, CancellationToken cancellationToken);
 }

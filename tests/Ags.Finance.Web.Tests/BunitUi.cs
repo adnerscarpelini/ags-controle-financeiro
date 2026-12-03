@@ -1,3 +1,4 @@
+using Ags.Finance.Modules.Notifications.Contracts;
 using Ags.Finance.Modules.Preferences.Contracts;
 using Ags.Finance.Web.Components.Entries;
 using Ags.Finance.Web.Components.Layout;
@@ -19,6 +20,8 @@ internal static class BunitUi
         context.Services.TryAddScoped<ViewportState>();
         context.Services.TryAddScoped<EntryChangeNotifier>();
         context.Services.TryAddScoped<EntryDialogs>();
+        context.Services.TryAddSingleton(TimeProvider.System);
+        context.Services.TryAddSingleton<INotifications>(new FakeNotifications());
         return context;
     }
 

@@ -1,0 +1,84 @@
+@* Conteúdo de uma notificação, desenhado a partir do JSON gravado: segue o tema, os tokens e o "ocultar valores",
+   porque os valores saem formatados como os demais da aplicação (R$ 1.234,56). *@
+@using Ags.Finance.Modules.Notifications.Contracts
+@inject TimeProvider Clock
+
+<MudDialog Class="app-dialog notification-dialog">
+    <DialogContent>
+        <div class="notification-detail @NotificationLevels.CssClass(Details.Summary.Severity)" data-notification-detail data-severity="@Details.Summary.Severity">
+            <div class="notification-detail-head">
+                <span class="notification-level" data-notification-level>
+                    <MudIcon Icon="@NotificationLevels.Icon(Details.Summary.Severity)" Size="Size.Small" aria-hidden="true" />
+                    <span>@NotificationLevels.Label(Details.Summary.Severity)</span>
+                </span>
+                <span class="notification-date">@Details.Summary.ReferenceDate.ToString("dd/MM/yyyy")</span>
+            </div>
+
+            @if (Details.Content.Messages.Count > 0)
+            {
+                <ul class="notification-messages" data-notification-messages>
+                    @foreach (var message in Details.Content.Messages)
+                    {
+                        <li class="notification-message @NotificationLevels.CssClass(message.Severity)">
+                            <MudIcon Icon="@NotificationLevels.Icon(message.Severity)" Size="Size.Small" aria-label="@NotificationLevels.Label(message.Severity)" />
+                            <span>@foreach (var part in message.Parts)
+                                {
+                                    if (part.Amount is { } amount)
+                                    {<span class="money">@amount</span>}
+                                    else
+                                    {@part.Text}
+                                }</span>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @foreach (var group in Details.Content.Groups)
+            {
+                <section class="notification-group @NotificationLevels.CssClass(group.Severity)" data-notification-group="@group.Title">
+                    <header class="notification-group-head">
+                        <span class="notification-group-title">
+                            <MudIcon Icon="@NotificationLevels.Icon(group.Severity)" Size="Size.Small" aria-hidden="true" />
+                            <span>@group.Title</span>
+                        </span>
+                        <span class="money" data-group-total>@group.Total</span>
+                    </header>
+                    <ul class="notification-group-items">
+                        @foreach (var item in group.Items)
+                        {
+                            <li class="notification-group-item" data-notification-group-item>
+                                <span class="notification-group-item-text">
+                                    <span class="notification-group-item-description">@item.Description</span>
+                                    <span class="notification-group-item-detail">@item.Date.ToString("dd/MM/yyyy")@(item.Detail is null ? string.Empty : " · " + item.Detail)</span>
+                                </span>
+                                <span class="money">@item.Amount</span>
+                            </li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (Details.Content.GeneratedAt is { } generatedAt)
+            {
+                <p class="notification-generated" data-notification-generated>Gerada em @TimeZoneInfo.ConvertTime(generatedAt, Clock.LocalTimeZone).ToString("dd/MM/yyyy HH:mm")</p>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        @if (Details.Content.Link is { } link)
+        {
+            <MudButton Variant="Variant.Outlined" Href="@link.Href" OnClick="Close" data-notification-link>@link.Label</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close" data-notification-close>Fechar</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance? Dialog { get; set; }
+
+    [Parameter, EditorRequired]
+    public NotificationDetails Details { get; set; } = null!;
+
+    private void Close() => Dialog?.Close();
+}

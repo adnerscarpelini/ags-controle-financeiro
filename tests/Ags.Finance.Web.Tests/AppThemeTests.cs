@@ -20,6 +20,7 @@ public sealed class AppThemeTests
         { "--color-accent-hover", palette => palette.PrimaryDarken },
         { "--color-expense", palette => palette.Error },
         { "--color-warning", palette => palette.Warning },
+        { "--color-info", palette => palette.Info },
     };
 
     [Theory]

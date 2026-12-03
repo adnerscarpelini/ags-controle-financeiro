@@ -36,4 +36,24 @@ internal sealed class NotificationStore(IDbContextFactory<NotificationsDbContext
             .OrderByDescending(x => x.ReferenceDate).ThenByDescending(x => x.Id)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<Notification?> MarkAsReadAsync(Guid externalId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = await factory.CreateDbContextAsync(cancellationToken);
+        var notification = await context.Set<Notification>().SingleOrDefaultAsync(x => x.ExternalId == externalId, cancellationToken);
+        if (notification is not null && notification.MarkAsRead(now))
+        {
+            await context.SaveChangesAsync(cancellationToken);
+        }
+
+        return notification;
+    }
+
+    public async Task MarkAllAsReadAsync(DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        await using var context = await factory.CreateDbContextAsync(cancellationToken);
+        await context.Set<Notification>()
+            .Where(x => x.ReadAt == null)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ReadAt, now).SetProperty(x => x.UpdatedAt, now), cancellationToken);
+    }
 }
