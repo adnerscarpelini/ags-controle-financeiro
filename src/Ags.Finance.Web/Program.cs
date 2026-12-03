@@ -101,6 +101,8 @@ builder.Services
     .AddImportsModule();
 builder.Services.AddHostedService<Ags.Finance.Web.Invoices.InvoiceClosingScheduler>();
 builder.Services.AddHostedService<AttachmentCleanup>();
+builder.Services.AddSingleton(Ags.Finance.Web.Notifications.NotificationSettings.FromConfiguration(builder.Configuration));
+builder.Services.AddHostedService<Ags.Finance.Web.Notifications.NotificationScheduler>();
 builder.Services.AddSingleton<Ags.Finance.Modules.Attachments.Contracts.IAttachmentAccess, AttachmentAccess>();
 builder.Services.AddScoped<AttachmentInventory>();
 builder.Services.AddScoped<AttachmentExport>();

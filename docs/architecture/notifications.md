@@ -1,7 +1,8 @@
 # Módulo de notificações
 
-**Estado:** módulo e persistência (#164) e [sino](../notifications/notification-bell.md) (#165) implementados. Geradores e limpeza vêm nas issues
-[#166](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/166) a
+**Estado:** módulo e persistência (#164), [sino](../notifications/notification-bell.md) (#165) e
+[vencimentos com a rotina diária](../notifications/due-items.md) (#166) implementados. Os demais geradores e a limpeza vêm
+nas issues [#167](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/167) a
 [#169](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/169).
 
 ## Contexto
@@ -30,6 +31,8 @@ tabelas; `Diagnostics` e `Preferences` têm outra responsabilidade.
   de gravar e, numa corrida, o índice decide; a segunda gravação volta `false`, sem exceção.
 - O conteúdo **nunca é HTML**: a interface desenha o JSON com componentes, para seguir o tema, os tokens e o
   "ocultar valores", sem risco de injeção.
+- Geração: o host roda `INotificationRoutine` uma vez por dia; a rotina chama cada `INotificationGenerator` isolado. Os
+  geradores leem os Contracts de outros módulos e devolvem a notificação do dia ou nada.
 - Dependências: Notifications consome somente Contracts de Accounts, Transactions, Invoices e Reports, sem SQL entre
   schemas. Nenhum módulo depende dele; só o host Web o usa.
 
