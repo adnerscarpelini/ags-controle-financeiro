@@ -3,13 +3,20 @@
 @inject NavigationManager Navigation
 @inject IDialogService Dialogs
 
-<a class="brand" href="" @onclick="OnNavigate" aria-label="AGS Finanças">
-    <img src="img/favicon.png" alt="" width="32" height="32" />
-    @if (!Collapsed)
+@* No computador a barra superior não aparece: o sino fica no topo do menu, ao lado da marca. No celular ele fica na barra. *@
+<div class="brand-row">
+    <a class="brand" href="" @onclick="OnNavigate" aria-label="AGS Finanças">
+        <img src="img/favicon.png" alt="" width="32" height="32" />
+        @if (!Collapsed)
+        {
+            <span>AGS Finanças</span>
+        }
+    </a>
+    @if (ShowNotifications)
     {
-        <span>AGS Finanças</span>
+        <NotificationBell Collapsed="Collapsed" />
     }
-</a>
+</div>
 
 <NewEntryMenu Collapsed="Collapsed" OnChosen="OnNavigate" />
 
@@ -141,6 +148,10 @@
 
     [Parameter]
     public EventCallback OnToggleCollapsed { get; set; }
+
+    /// <summary>Mostra o sino no topo do menu (computador). No celular, o sino fica na barra superior.</summary>
+    [Parameter]
+    public bool ShowNotifications { get; set; }
 
     private string ToggleText => Collapsed ? "Expandir menu" : "Recolher menu";
 

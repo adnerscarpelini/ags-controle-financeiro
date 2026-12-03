@@ -74,6 +74,7 @@ Os campos de valor formatam em reais enquanto se digita, com os dígitos entrand
 | `Income` | `#0A7A4B` | `#3DDC97` | receitas |
 | `Expense` | `#C82A43` | `#FF6B81` | despesas, atraso, excesso e erro |
 | `Warning` | `#8F5E00` | `#F4B740` | pendências, fatura Fechada e alertas |
+| `Info` | `#1A66C8` | `#6CB6FF` | notificações de dica (#165) |
 
 Cores de banco, só no texto: Itaú `#FB923C`, Nubank `#A78BFA`, Bradesco `#F87171` (no tema claro: `#9A3412`, `#6D28D9` e `#B91C1C`).
 

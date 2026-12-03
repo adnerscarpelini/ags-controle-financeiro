@@ -1,4 +1,6 @@
 using Ags.Finance.Modules.Notifications.Application;
+using Ags.Finance.Modules.Notifications.Application.ReadNotifications;
+using Ags.Finance.Modules.Notifications.Contracts;
 using Ags.Finance.Modules.Notifications.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,7 @@ public static class DependencyInjection
             .AddInterceptors(provider.GetRequiredService<AuditTimestampsInterceptor>()));
 
         services.AddScoped<INotificationStore, NotificationStore>();
+        services.AddScoped<INotifications, NotificationInboxReader>();
         return services;
     }
 

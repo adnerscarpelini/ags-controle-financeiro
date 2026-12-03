@@ -1188,6 +1188,79 @@ input[type="file"]::file-selector-button {
 [data-privacy-toggle][aria-pressed="true"] .privacy-icon-hide { display: inline; }
 .topbar .privacy-toggle { margin-left: auto; }
 
+/* ==========================================================================
+   Notificações (issue 165): sino, contador na cor da mais grave, lista e conteúdo.
+   Crítico = Expense, Alerta = Warning, Dica = Info, Positivo = Income; sempre com ícone e rótulo.
+   ========================================================================== */
+.level-critical { --level-color: var(--color-expense); --level-soft: var(--color-expense-soft); }
+.level-warning { --level-color: var(--color-warning); --level-soft: var(--color-warning-soft); }
+.level-info { --level-color: var(--color-info); --level-soft: var(--color-info-soft); }
+.level-positive { --level-color: var(--color-income); --level-soft: var(--color-income-soft); }
+
+.brand-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.sidebar-collapsed .brand-row { flex-direction: column; }
+.notification-bell { display: inline-flex; }
+.notification-bell .mud-menu { display: inline-flex; }
+.notification-button { position: relative; width: var(--control-height); height: var(--control-height); }
+.topbar .notification-button { width: var(--touch-target); height: var(--touch-target); }
+.notification-count {
+    position: absolute;
+    top: 2px;
+    right: 0;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border: 2px solid var(--color-background);
+    border-radius: 9px;
+    background: var(--level-color);
+    color: var(--color-background);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 14px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.notification-popover.mud-popover { width: min(380px, calc(100vw - var(--space-6))); }
+.notification-menu { display: flex; flex-direction: column; gap: var(--space-1); }
+.notification-menu-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-1) var(--space-2) var(--space-2); }
+.notification-menu-title { font-weight: 600; color: var(--color-text-primary); }
+.notification-menu-head .link-button { margin-left: auto; }
+.notification-empty { margin: 0; padding: var(--space-4) var(--space-2); color: var(--color-text-secondary); text-align: center; }
+.notification-list { display: flex; flex-direction: column; gap: 2px; max-height: min(60vh, 480px); overflow-y: auto; scrollbar-width: thin; }
+.mud-menu-item.notification-item { align-items: flex-start; gap: var(--space-2); min-height: 0; padding: var(--space-2); border: 1px solid transparent; }
+.mud-menu-item.notification-item .mud-menu-item-text { display: flex; align-items: flex-start; gap: var(--space-2); width: 100%; }
+.notification-item-icon { display: inline-flex; padding-top: 2px; color: var(--level-color); }
+.notification-item-icon .mud-icon-root { font-size: 18px; }
+.notification-item-text { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; gap: 1px; }
+.notification-item-level { color: var(--level-color); font-size: 12px; font-weight: 600; }
+.notification-item-title { color: var(--color-text-secondary); white-space: normal; }
+.notification-item.is-unread .notification-item-title { color: var(--color-text-primary); font-weight: 600; }
+.notification-item-date { color: var(--color-text-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+.notification-item.is-unread { background: var(--color-fill); }
+.notification-unread-dot { flex: none; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--color-accent); }
+.mud-menu-item.notification-item.level-critical { border-color: var(--color-expense); background: var(--color-expense-soft); }
+
+.notification-detail { display: flex; flex-direction: column; gap: var(--space-4); }
+.notification-detail-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.notification-level { display: inline-flex; align-items: center; gap: var(--space-1); padding: 2px 10px; border-radius: var(--radius-small); background: var(--level-soft); color: var(--level-color); font-size: 13px; font-weight: 600; }
+.notification-date, .notification-generated { color: var(--color-text-secondary); font-size: 13px; font-variant-numeric: tabular-nums; }
+.notification-generated { margin: 0; }
+.notification-detail.level-critical { padding: var(--space-3); border: 1px solid var(--color-expense); border-radius: var(--radius-small); background: var(--color-expense-soft); }
+.notification-messages { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.notification-message { display: flex; align-items: flex-start; gap: var(--space-2); line-height: 1.5; }
+.notification-message > .mud-icon-root { flex: none; margin-top: 2px; color: var(--level-color); }
+.notification-message .money, .notification-group .money { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.notification-group { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); }
+.notification-group-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.notification-group-title { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--level-color); font-weight: 600; }
+.notification-group-items { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.notification-group-item { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.notification-group-item-text { display: flex; flex-direction: column; min-width: 0; }
+.notification-group-item-description { color: var(--color-text-primary); overflow-wrap: anywhere; }
+.notification-group-item-detail { color: var(--color-text-secondary); font-size: 13px; }
+.notification-group-item .money { text-align: right; }
+
 /* App instalado no celular (tela cheia): respeita a área segura do aparelho */
 @media (display-mode: standalone) {
     body { padding-bottom: env(safe-area-inset-bottom); }

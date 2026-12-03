@@ -19,12 +19,16 @@
                        aria-expanded="@(_drawerOpen ? "true" : "false")" OnClick="ToggleDrawer" />
         <span class="topbar-title">AGS Finanças</span>
         <PrivacyToggle Class="icon-button privacy-toggle" />
+        @if (Viewport.IsMobile)
+        {
+            <NotificationBell />
+        }
     </MudAppBar>
 
     <MudDrawer id="sidebar" Class="@(IsCollapsed ? "sidebar sidebar-collapsed" : "sidebar")" Elevation="0" OpenMiniOnHover="false" Breakpoint="Breakpoint.Always"
                Variant="@(Viewport.IsMobile ? DrawerVariant.Temporary : DrawerVariant.Mini)"
                Open="@(Viewport.IsMobile ? _drawerOpen : !_collapsed)" OpenChanged="DrawerOpenChanged">
-        <NavMenu OnNavigate="CloseDrawer" Collapsed="IsCollapsed" CanCollapse="@(!Viewport.IsMobile)" OnToggleCollapsed="ToggleCollapsedAsync" />
+        <NavMenu OnNavigate="CloseDrawer" Collapsed="IsCollapsed" CanCollapse="@(!Viewport.IsMobile)" ShowNotifications="@(!Viewport.IsMobile)" OnToggleCollapsed="ToggleCollapsedAsync" />
     </MudDrawer>
 
     <MudMainContent Class="app-main">

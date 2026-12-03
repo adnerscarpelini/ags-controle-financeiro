@@ -1,7 +1,7 @@
 # Módulo de notificações
 
-**Estado:** módulo, tabela e persistência implementados (#164). Sino, geradores e limpeza vêm nas issues
-[#165](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/165) a
+**Estado:** módulo e persistência (#164) e [sino](../notifications/notification-bell.md) (#165) implementados. Geradores e limpeza vêm nas issues
+[#166](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/166) a
 [#169](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/169).
 
 ## Contexto

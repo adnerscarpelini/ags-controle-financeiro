@@ -47,6 +47,7 @@ public sealed partial class UiTokensTests
             "--color-income: #3DDC97",
             "--color-expense: #FF6B81",
             "--color-warning: #F4B740",
+            "--color-info: #6CB6FF",
             "--color-bank-itau: #FB923C",
             "--color-bank-nubank: #A78BFA",
             "--color-bank-bradesco: #F87171",
@@ -68,7 +69,7 @@ public sealed partial class UiTokensTests
         string[] text =
         [
             "--color-text-primary", "--color-text-secondary", "--color-accent", "--color-accent-hover", "--color-income",
-            "--color-expense", "--color-warning", "--color-bank-itau", "--color-bank-nubank", "--color-bank-bradesco",
+            "--color-expense", "--color-warning", "--color-info", "--color-bank-itau", "--color-bank-nubank", "--color-bank-bradesco",
         ];
 
         text = [.. text, .. palette.Keys.Where(x => x.StartsWith("--color-cat-", StringComparison.Ordinal))];

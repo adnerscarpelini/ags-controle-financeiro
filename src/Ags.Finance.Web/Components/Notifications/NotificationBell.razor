@@ -1,0 +1,136 @@
+@* Sino de notificações (issue 165): contador das não lidas na cor da mais grave, lista dos últimos 30 dias e abertura em
+   janela, que marca como lida. Sem push, e-mail nem notificação do navegador. *@
+@implements IDisposable
+@using Ags.Finance.Modules.Notifications.Contracts
+@inject INotifications Notifications
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+@inject ViewportState Viewport
+
+<div class="notification-bell" data-notification-bell>
+    <MudMenu AnchorOrigin="@Anchor" TransformOrigin="@Transform" PopoverClass="notification-popover" OpenChanged="MenuOpenChanged">
+        <ActivatorContent>
+            <button type="button" class="@ButtonClass" aria-label="@ButtonLabel" title="Notificações" data-notification-button @onclick="e => context.ToggleAsync(e)">
+                <MudIcon Icon="@Icons.Material.Outlined.Notifications" Size="Size.Small" aria-hidden="true" />
+                @if (_inbox.UnreadCount > 0 && _inbox.HighestUnreadSeverity is { } highest)
+                {
+                    <span class="notification-count @NotificationLevels.CssClass(highest)" data-notification-count data-severity="@highest">@CountText</span>
+                }
+            </button>
+        </ActivatorContent>
+        <ChildContent>
+            <div class="notification-menu" data-notification-menu>
+                <div class="notification-menu-head">
+                    <span class="notification-menu-title">Notificações</span>
+                    @if (_inbox.UnreadCount > 0)
+                    {
+                        <button type="button" class="link-button" data-mark-all-read @onclick="MarkAllAsReadAsync">Marcar todas como lidas</button>
+                    }
+                </div>
+                @if (_inbox.Items.Count == 0)
+                {
+                    <p class="notification-empty" data-notification-empty>Nenhuma notificação</p>
+                }
+                else
+                {
+                    <div class="notification-list">
+                        @foreach (var item in _inbox.Items)
+                        {
+                            <MudMenuItem OnClick="() => OpenAsync(item)" Class="@ItemClass(item)" data-notification-item="@item.Id" data-read="@(item.IsRead ? "true" : "false")">
+                                <span class="notification-item-icon" aria-hidden="true"><MudIcon Icon="@NotificationLevels.Icon(item.Severity)" Size="Size.Small" /></span>
+                                <span class="notification-item-text">
+                                    <span class="notification-item-level">@NotificationLevels.Label(item.Severity)</span>
+                                    <span class="notification-item-title">@item.Title</span>
+                                    <span class="notification-item-date">@item.ReferenceDate.ToString("dd/MM/yyyy")</span>
+                                </span>
+                                @if (!item.IsRead)
+                                {
+                                    <span class="notification-unread-dot" aria-label="Não lida"></span>
+                                }
+                            </MudMenuItem>
+                        }
+                    </div>
+                }
+            </div>
+        </ChildContent>
+    </MudMenu>
+</div>
+
+@code {
+    private NotificationInbox _inbox = NotificationInbox.Empty;
+
+    /// <summary>No menu lateral recolhido, a lista abre para a direita do botão.</summary>
+    [Parameter]
+    public bool Collapsed { get; set; }
+
+    /// <summary>Classe do botão: na barra do celular segue os demais ícones; no menu lateral, o estilo do menu.</summary>
+    [Parameter]
+    public string ButtonClass { get; set; } = "icon-button notification-button";
+
+    private Origin Anchor => Viewport.IsMobile ? Origin.BottomRight : Collapsed ? Origin.TopRight : Origin.BottomLeft;
+
+    private Origin Transform => Viewport.IsMobile ? Origin.TopRight : Collapsed ? Origin.TopLeft : Origin.TopLeft;
+
+    private string CountText => _inbox.UnreadCount > 99 ? "99+" : _inbox.UnreadCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private string ButtonLabel => _inbox.UnreadCount switch
+    {
+        0 => "Notificações",
+        1 => "Notificações: 1 não lida",
+        var count => $"Notificações: {count} não lidas",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Navigation.LocationChanged += LocationChanged;
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _inbox = await Notifications.GetInboxAsync();
+    }
+
+    private async Task MenuOpenChanged(bool open)
+    {
+        if (open)
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private async Task OpenAsync(NotificationSummary item)
+    {
+        var details = await Notifications.OpenAsync(item.Id);
+        await ReloadAsync();
+        if (details is null)
+        {
+            return;
+        }
+
+        var parameters = new DialogParameters<NotificationDialog> { { x => x.Details, details } };
+        var dialog = await Dialogs.ShowAsync<NotificationDialog>(details.Summary.Title, parameters, Common.AppDialogs.Options(Viewport));
+        await dialog.Result;
+        await ReloadAsync();
+    }
+
+    private async Task MarkAllAsReadAsync()
+    {
+        await Notifications.MarkAllAsReadAsync();
+        await ReloadAsync();
+    }
+
+    private static string ItemClass(NotificationSummary item)
+        => $"notification-item {NotificationLevels.CssClass(item.Severity)}{(item.IsRead ? string.Empty : " is-unread")}";
+
+    private void LocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await ReloadAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose() => Navigation.LocationChanged -= LocationChanged;
+}
