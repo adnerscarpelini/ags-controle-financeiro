@@ -40,6 +40,7 @@
                     <label for="card-cashback-percent">Percentual de cashback (%)</label>
                     <input id="card-cashback-percent" class="input" type="number" inputmode="decimal" step="0.01" min="0.01" max="100" @bind="_cashbackPercent" />
                 </div>
+                <label class="checkbox"><input id="card-cashback-whole" type="checkbox" @bind="_cashbackInWholeUnits" />Pago em reais inteiros <HelpTip Text="Ligue se o banco paga o cashback sem centavos, arredondando para baixo. O previsto da fatura passa a ser arredondado para baixo; o de cada compra continua com centavos." /></label>
             }
         </form>
         @if (_error is not null) { <p class="form-error" role="alert" data-entry-error>@_error</p> }
@@ -68,6 +69,7 @@
     private bool _includesClosingDay;
     private bool _usesCashback;
     private decimal _cashbackPercent;
+    private bool _cashbackInWholeUnits;
     private string _color = string.Empty;
     private bool _busy;
     private string? _error;
@@ -86,6 +88,7 @@
             _color = card.Color;
             _usesCashback = card.UsesCashback;
             _cashbackPercent = card.CashbackPercent ?? 0;
+            _cashbackInWholeUnits = card.CashbackInWholeUnits;
         }
 
         _accounts = (await Catalog.GetAccountsAsync(activeOnly: false)).Where(x => x.Kind == AccountKind.Checking && (x.IsActive || x.ExternalId == _account)).ToList();
@@ -99,7 +102,7 @@
         try
         {
             var result = await Catalog.SaveCreditCardAsync(new(Card?.ExternalId, _account, _name, _brand, new Money(_limit), _closingDay, _dueDay, _includesClosingDay, _color,
-                Cashback: _usesCashback ? new CardCashback(_cashbackPercent) : CardCashback.None));
+                Cashback: _usesCashback ? new CardCashback(_cashbackPercent, _cashbackInWholeUnits) : CardCashback.None));
             if (!result.Succeeded)
             {
                 _error = result.Error;

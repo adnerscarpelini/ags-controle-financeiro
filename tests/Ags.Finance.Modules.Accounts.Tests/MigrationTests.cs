@@ -35,7 +35,7 @@ public sealed class MigrationTests : IAsyncLifetime
         await provider.MigrateAccountsModuleAsync();
 
         Assert.Equal([Schema], await Database.QueryAsync($"SELECT schema_name FROM information_schema.schemata WHERE schema_name = '{Schema}'"));
-        Assert.Equal(5, int.Parse(await Database.ScalarAsync($"SELECT COUNT(*) FROM {Schema}.{HistoryTable}"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(6, int.Parse(await Database.ScalarAsync($"SELECT COUNT(*) FROM {Schema}.{HistoryTable}"), System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public sealed class MigrationTests : IAsyncLifetime
         await provider.MigrateAccountsModuleAsync();
         await provider.MigrateAccountsModuleAsync();
 
-        Assert.Equal(5, int.Parse(await Database.ScalarAsync($"SELECT COUNT(*) FROM {Schema}.{HistoryTable}"), System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(6, int.Parse(await Database.ScalarAsync($"SELECT COUNT(*) FROM {Schema}.{HistoryTable}"), System.Globalization.CultureInfo.InvariantCulture));
     }
 
     [Fact]
@@ -85,5 +85,6 @@ public sealed class MigrationTests : IAsyncLifetime
             await Database.QueryAsync($"SELECT table_name FROM information_schema.tables WHERE table_schema = '{Schema}' AND table_name <> '{HistoryTable}' ORDER BY table_name"));
         Assert.Equal("bigint", await Database.ScalarAsync($"SELECT data_type FROM information_schema.columns WHERE table_schema = '{Schema}' AND table_name = 'credit_cards' AND column_name = 'CreditLimit'"));
         Assert.Equal("uuid", await Database.ScalarAsync($"SELECT data_type FROM information_schema.columns WHERE table_schema = '{Schema}' AND table_name = 'banks' AND column_name = 'ExternalId'"));
+        Assert.Equal("boolean|NO|false", await Database.ScalarAsync($"SELECT data_type || '|' || is_nullable || '|' || column_default FROM information_schema.columns WHERE table_schema = '{Schema}' AND table_name = 'credit_cards' AND column_name = 'CashbackInWholeUnits'"));
     }
 }

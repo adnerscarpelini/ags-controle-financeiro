@@ -50,7 +50,7 @@ internal sealed partial class InvoiceCatalog(IEntryCatalog entries, IAccountCata
                 return new InvoiceDetails(key.CardExternalId, cards[key.CardExternalId].Name, key.Month,
                     new Money(-items.Where(x => !excluded.Contains(x.ExternalId)).Sum(x => x.Amount.Amount)), items, (InvoiceStatus)status, state?.ExternalId,
                     history.Where(x => x.CardExternalId == key.CardExternalId && x.Month == key.Month).ToList(), state?.HasConfirmedPayment ?? false, state?.PaidAt,
-                    forecast, sumUpfront);
+                    forecast, sumUpfront, cards[key.CardExternalId].CashbackInWholeUnits);
             }).ToList();
     }
 }

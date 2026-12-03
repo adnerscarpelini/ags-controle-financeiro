@@ -189,6 +189,30 @@ public sealed partial class CatalogTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task CashbackInWholeUnitsIsKeptOnArchivingAndImportAndClearedWithoutCashback()
+    {
+        var accountId = await CreateAccountAsync();
+        Assert.True((await Catalog.SaveCreditCardAsync(Card(accountId) with { Cashback = new CardCashback(1m, InWholeUnits: true) })).Succeeded);
+        var card = Assert.Single(await Catalog.GetCreditCardsAsync());
+        Assert.True(card.CashbackInWholeUnits);
+
+        // Sem configuração no pedido (como na importação CSV) e após arquivar e desarquivar, a opção é mantida.
+        Assert.True((await Catalog.SaveCreditCardAsync(Card(accountId) with { ExternalId = card.ExternalId, Name = "Renomeado" })).Succeeded);
+        Assert.True((await Catalog.DeactivateCreditCardAsync(card.ExternalId)).Succeeded);
+        Assert.True((await Catalog.ReactivateCreditCardAsync(card.ExternalId)).Succeeded);
+        Assert.True(Assert.Single(await Catalog.GetCreditCardsAsync()).CashbackInWholeUnits);
+
+        Assert.True((await Catalog.SaveCreditCardAsync(Card(accountId) with { ExternalId = card.ExternalId, Cashback = new CardCashback(1m) })).Succeeded);
+        Assert.False(Assert.Single(await Catalog.GetCreditCardsAsync()).CashbackInWholeUnits);
+
+        // Sem cashback, a opção não vale: desligar o cashback também a desliga.
+        Assert.True((await Catalog.SaveCreditCardAsync(Card(accountId) with { ExternalId = card.ExternalId, Cashback = new CardCashback(null, InWholeUnits: true) })).Succeeded);
+        var disabled = Assert.Single(await Catalog.GetCreditCardsAsync());
+        Assert.False(disabled.UsesCashback);
+        Assert.False(disabled.CashbackInWholeUnits);
+    }
+
+    [Fact]
     public async Task CannotTurnACardPaymentAccountIntoAnInvestment()
     {
         var accountId = await CreateAccountAsync();

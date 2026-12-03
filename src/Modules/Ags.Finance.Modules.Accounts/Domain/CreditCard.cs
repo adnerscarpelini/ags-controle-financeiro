@@ -20,6 +20,9 @@ internal sealed class CreditCard : Entity
     /// <summary>Percentual de cashback das compras novas; nulo quando o cartão não usa cashback.</summary>
     public decimal? CashbackPercent { get; private set; }
 
+    /// <summary>O banco paga o cashback em reais inteiros, arredondado para baixo; só vale com cashback ligado.</summary>
+    public bool CashbackInWholeUnits { get; private set; }
+
     public static CreditCard Create() => new();
     public string? Update(Guid accountExternalId, string name, CardBrand brand, Money creditLimit, int closingDay, int dueDay, bool includesClosingDay, string color)
     {
@@ -61,13 +64,14 @@ internal sealed class CreditCard : Entity
         Color = color;
         return null;
     }
-    public string? SetCashback(decimal? percent)
+    public string? SetCashback(decimal? percent, bool inWholeUnits = false)
     {
         if (percent is { } value && (value <= 0 || value > 100 || decimal.Round(value, 2) != value))
         {
             return "Informe um percentual de cashback maior que 0 e até 100, com até duas casas decimais.";
         }
         CashbackPercent = percent;
+        CashbackInWholeUnits = percent is not null && inWholeUnits;
         return null;
     }
 

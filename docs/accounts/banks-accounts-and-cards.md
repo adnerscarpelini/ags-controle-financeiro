@@ -35,6 +35,7 @@ fechamento é explícita; conferir os valores com o emissor ao configurar o cart
 A cor é escolhida por amostra: cinco principais e "Outras cores" com a paleta completa, usando os tokens do tema (#112).
 A chave **Usa cashback** pede o percentual, maior que 0 e até 100, com até duas casas; desligada, nada é gravado.
 O percentual vale para as compras novas e é preservado ao arquivar e desarquivar ([Cashback dos cartões, #153](../invoices/cashback.md)).
+Com cashback, a opção **Pago em reais inteiros** faz o previsto da fatura ser arredondado para baixo, como o banco paga (#162).
 
 ## Decisões de design
 

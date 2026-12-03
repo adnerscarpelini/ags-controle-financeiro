@@ -116,7 +116,7 @@
             <StatCard ValueClass="@ValueColor.Owed(_invoice.RemainingBalance)" Label="Saldo restante" Help="Total menos pagamentos, cashback e descontos. Saldo zero ou crédito sem confirmação de quitação não significa fatura Paga." Value="@RemainingText" Testid="invoice-remaining" />
             @if (ShowsCashback)
             {
-                <StatCard ValueClass="@ValueColor.Income(_invoice.ExpectedCashback)" Label="Cashback previsto" Help="Soma do cashback das compras pelo percentual gravado em cada uma. O recebimento é confirmado no painel de Cashback depois que a fatura estiver Paga." Value="@_invoice.ExpectedCashback.ToString()" Testid="invoice-cashback" />
+                <StatCard ValueClass="@ValueColor.Income(_invoice.ExpectedCashback)" Label="Cashback previsto" Help="Soma do cashback das compras pelo percentual gravado em cada uma, arredondada para baixo quando o cartão é pago em reais inteiros. O recebimento é confirmado no painel de Cashback depois que a fatura estiver Paga." Value="@_invoice.ExpectedCashback.ToString()" Testid="invoice-cashback" />
             }
             <StatCard Label="Situação" Help="Aberta recebe compras. Fechada aguarda pagamento. Paga está quitada e pode ser reaberta, o que desfaz o pagamento." Value="@StatusLabel(_invoice.Status)" Testid="invoice-status" />
             @if (_dates is { } dates)

@@ -15,6 +15,12 @@ decimais (`CreditCard.SetCashback`); fora disso o cadastro é recusado com mensa
 (nulo), a configuração atual é mantida, como na importação CSV de cadastros, cujo layout de `cards` não tem essa coluna (cartões
 criados pela importação chegam sem cashback). Arquivar e desarquivar preservam a configuração.
 
+Com cashback ligado, a opção **Pago em reais inteiros** (desligada por padrão, `CardCashback.InWholeUnits`,
+`CreditCard.CashbackInWholeUnits`) indica que o banco paga o cashback sem centavos, arredondando para baixo
+([#162](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/162)). Desligar o cashback também desliga a opção.
+Ela fica na coluna `accounts.credit_cards.CashbackInWholeUnits` (migration `CreditCardCashbackWholeUnits`) e é exposta em
+`CreditCardDetails.CashbackInWholeUnits`.
+
 ## Percentual gravado na compra (Transactions)
 
 - Toda despesa de cartão grava em `TransactionEntry.CashbackPercent` o percentual vigente do cartão **no ato do lançamento**
@@ -40,6 +46,12 @@ O previsto é derivado na leitura (`ExpectedCashback`), não é uma coluna: só 
 
 O previsto da fatura (`InvoiceDetails.ExpectedCashback`) é a soma do previsto das compras, sem os
 [ajustes de fatura](total-adjustments.md), que não geram cashback. O resultado nunca fica negativo.
+
+Com **Pago em reais inteiros** ligado no cartão, o previsto da fatura é essa soma arredondada para baixo, para o real inteiro
+(`InvoiceDetails.CashbackInWholeUnits`); o previsto de cada compra continua com centavos. Exemplo fictício a 1%: compras de
+R$ 1.234,00 e R$ 899,90 dão R$ 12,34 + R$ 9,00 = R$ 21,34, e a fatura mostra **R$ 21,00**. A opção vale na leitura: mudá-la
+altera o previsto exibido das faturas sem recebimento, mas não o previsto gravado num recebimento confirmado. Uma fatura com
+previsto abaixo de R$ 1,00 fica com R$ 0,00 e, sem recebimento, não aparece no painel.
 
 O detalhe da fatura mostra a coluna **Cashback** (valor e percentual, ou "—" sem percentual) e o total **Cashback previsto** no
 resumo quando o cartão usa cashback ou a fatura já tem previsto maior que zero. Nos demais cartões, coluna e total não aparecem.
@@ -78,10 +90,20 @@ ou igual a zero) e o destino.
   "Cashback da fatura MM/aaaa" e a subcategoria **Cashback › Cashback recebido**. Categoria, subcategoria e descrição são criadas
   na primeira vez; descrição desativada é recusada com o pedido de reativá-la. A receita entra nas receitas e no planejamento
   como qualquer receita recebida, mas não pode ser editada nem excluída em Lançamentos (`IInvoiceWriteGuard.RequireEntryChangeAsync`).
-- **Abatimento na fatura Aberta:** uma fatura Aberta do mesmo cartão (as opções vêm de `GetTargetInvoicesAsync`). Cria um
-  `InvoicePayment` do tipo Cashback na fatura de destino, ligado ao recebimento por `CashbackReceiptExternalId`, com os detalhes
-  "Cashback da fatura MM/aaaa", sem receita. Ele reduz o saldo restante do destino e aparece no histórico como
-  "Cashback recebido". Sem fatura Aberta, o destino fica indisponível com a explicação; destino Fechado ou Pago é recusado.
+- **Abatimento em fatura seguinte:** uma fatura do mesmo cartão **posterior à de origem**, Aberta ou Fechada
+  ([#162](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/162)). É o caso comum: o banco credita o cashback
+  da fatura N dentro da N+1, depois que a N é paga e antes de a N+1 fechar, e o usuário muitas vezes só vê o crédito com a N+1
+  já Fechada. Cria um `InvoicePayment` do tipo Cashback na fatura de destino, ligado ao recebimento por
+  `CashbackReceiptExternalId`, com os detalhes "Cashback da fatura MM/aaaa", sem receita. Ele reduz o saldo restante do destino
+  e aparece no histórico como "Cashback recebido".
+  - Na Fechada, é uma exceção ao bloqueio, como o [ajuste de fatura](total-adjustments.md): não reabre, não edita compras e não
+    altera pagamentos. Se o saldo zerar ou virar crédito, a fatura continua Fechada e exige a quitação explícita (#131).
+  - Destino Pago é recusado com mensagem; destino com mês igual ou anterior ao da origem também. Se a fatura de destino ainda
+    não tem registro gravado, ela é registrada no recebimento.
+  - A lista (`GetTargetInvoicesAsync(cartão, mês de origem)`) traz as faturas Abertas e Fechadas posteriores à origem, em ordem
+    de mês, cada uma com a situação ("Fatura 05/2027 · Fechada"). Ela começa pela N+1, calculada pela véspera do fechamento
+    dela, que vem pré-selecionada quando não está Paga; senão, a primeira da lista. Sem nenhuma, o destino fica indisponível
+    com a explicação.
 - **R$ 0,00** encerra o cashback como Recebido, sem receita, sem abatimento e sem exigir conta.
 
 O recebimento fica em `invoices.cashback_receipts`, um por fatura, com o previsto no momento da confirmação e o valor recebido.
@@ -92,7 +114,8 @@ mesmo recebimento, sem nova receita ou abatimento.
 ### Desfazer
 
 Desfazer pede confirmação, exclui a receita (anexos vão para a lixeira) ou remove o abatimento, e a situação volta a A receber.
-Desfazer um abatimento é bloqueado quando a fatura de destino está Paga: é preciso reabri-la antes.
+Desfazer um abatimento é bloqueado quando a fatura de destino está Paga: é preciso reabri-la antes. Com o destino Fechado,
+desfazer remove o abatimento normalmente.
 
 Reabrir a fatura de origem ([#93](payments.md#reabertura-com-desfazimento-93)) preserva o recebimento.
 

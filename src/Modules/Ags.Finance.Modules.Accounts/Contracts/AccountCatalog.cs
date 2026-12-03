@@ -17,7 +17,8 @@ public enum CardBrand
 public sealed record BankDetails(Guid ExternalId, string Name, Guid? LogoVersion = null, bool IsActive = true);
 public sealed record AccountDetails(Guid ExternalId, Guid BankExternalId, string Name, AccountKind Kind, string Color, bool IsActive, Money OpeningBalance = default, DateOnly? OpeningDate = null);
 /// <param name="CashbackPercent">Percentual de cashback gravado nas compras novas; nulo quando o cartão não usa cashback.</param>
-public sealed record CreditCardDetails(Guid ExternalId, Guid AccountExternalId, string Name, CardBrand Brand, Money CreditLimit, int ClosingDay, int DueDay, bool IncludesClosingDay, string Color, bool IsActive, bool IsAccountActive = true, decimal? CashbackPercent = null)
+/// <param name="CashbackInWholeUnits">O banco paga o cashback em reais inteiros: o previsto da fatura é arredondado para baixo.</param>
+public sealed record CreditCardDetails(Guid ExternalId, Guid AccountExternalId, string Name, CardBrand Brand, Money CreditLimit, int ClosingDay, int DueDay, bool IncludesClosingDay, string Color, bool IsActive, bool IsAccountActive = true, decimal? CashbackPercent = null, bool CashbackInWholeUnits = false)
 {
     public bool IsAvailable => IsActive && IsAccountActive;
 
@@ -27,8 +28,11 @@ public sealed record SaveAccountRequest(Guid? ExternalId, Guid BankExternalId, s
 /// <param name="Cashback">Nulo mantém a configuração atual (por exemplo, na importação CSV); <see cref="CardCashback.None"/> desliga o cashback.</param>
 public sealed record SaveCreditCardRequest(Guid? ExternalId, Guid AccountExternalId, string Name, CardBrand Brand, Money CreditLimit, int ClosingDay, int DueDay, bool IncludesClosingDay, string Color, Guid? NewExternalId = null, CardCashback? Cashback = null);
 
-/// <summary>Configuração de cashback do cartão: <c>Percent</c> nulo significa que o cartão não usa cashback.</summary>
-public sealed record CardCashback(decimal? Percent)
+/// <summary>
+/// Configuração de cashback do cartão: <c>Percent</c> nulo significa que o cartão não usa cashback.
+/// <c>InWholeUnits</c> indica que o banco paga em reais inteiros, arredondando para baixo; é ignorado sem percentual.
+/// </summary>
+public sealed record CardCashback(decimal? Percent, bool InWholeUnits = false)
 {
     public static CardCashback None { get; } = new((decimal?)null);
 }

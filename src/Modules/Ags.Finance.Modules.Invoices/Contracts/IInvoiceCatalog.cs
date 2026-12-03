@@ -3,7 +3,7 @@ using Ags.Finance.SharedKernel;
 
 namespace Ags.Finance.Modules.Invoices.Contracts;
 
-public sealed record InvoiceDetails(Guid CardExternalId, string CardName, ReferenceMonth Month, Money Total, IReadOnlyList<EntryDetails> Entries, InvoiceStatus Status = InvoiceStatus.Open, Guid? ExternalId = null, IReadOnlyList<InvoicePaymentDetails>? Payments = null, bool HasConfirmedPayment = false, DateTimeOffset? PaidAt = null, IReadOnlyList<EntryDetails>? Forecast = null, bool ForecastIncluded = false)
+public sealed record InvoiceDetails(Guid CardExternalId, string CardName, ReferenceMonth Month, Money Total, IReadOnlyList<EntryDetails> Entries, InvoiceStatus Status = InvoiceStatus.Open, Guid? ExternalId = null, IReadOnlyList<InvoicePaymentDetails>? Payments = null, bool HasConfirmedPayment = false, DateTimeOffset? PaidAt = null, IReadOnlyList<EntryDetails>? Forecast = null, bool ForecastIncluded = false, bool CashbackInWholeUnits = false)
 {
     public IReadOnlyList<InvoicePaymentDetails> PaymentHistory => Payments ?? [];
     public Money PaymentsTotal => new(PaymentHistory.Where(x => x.Kind == InvoicePaymentKind.Payment && x.UndoneAt is null).Sum(x => x.Amount.Amount));
@@ -11,8 +11,18 @@ public sealed record InvoiceDetails(Guid CardExternalId, string CardName, Refere
     public Money DiscountsTotal => new(PaymentHistory.Where(x => x.Kind == InvoicePaymentKind.Discount).Sum(x => x.Amount.Amount));
     public Money RemainingBalance => Total - PaymentsTotal - CashbackTotal - DiscountsTotal;
 
-    /// <summary>Cashback previsto: soma do previsto de cada compra pelo percentual gravado nela. Ajustes de fatura não geram cashback; nunca negativo.</summary>
-    public Money ExpectedCashback => new(Math.Max(0, Entries.Where(x => !x.IsInvoiceAdjustment).Sum(x => x.ExpectedCashback.Amount)));
+    /// <summary>
+    /// Cashback previsto: soma do previsto de cada compra pelo percentual gravado nela. Ajustes de fatura não geram cashback; nunca negativo.
+    /// Com <see cref="CashbackInWholeUnits"/> (o banco paga em reais inteiros), a soma é arredondada para baixo; cada compra mantém os centavos.
+    /// </summary>
+    public Money ExpectedCashback
+    {
+        get
+        {
+            var total = Math.Max(0, Entries.Where(x => !x.IsInvoiceAdjustment).Sum(x => x.ExpectedCashback.Amount));
+            return new(CashbackInWholeUnits ? Math.Floor(total) : total);
+        }
+    }
 
     /// <summary>
     /// Ocorrências recorrentes do cartão com data posterior a hoje numa fatura Aberta (subconjunto de <see cref="Entries"/>).
