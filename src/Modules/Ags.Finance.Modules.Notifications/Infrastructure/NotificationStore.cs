@@ -28,6 +28,12 @@ internal sealed class NotificationStore(IDbContextFactory<NotificationsDbContext
         }
     }
 
+    public async Task<bool> ExistsAsync(NotificationKind kind, DateOnly referenceDate, CancellationToken cancellationToken)
+    {
+        await using var context = await factory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<Notification>().AnyAsync(x => x.Kind == kind && x.ReferenceDate == referenceDate, cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Notification>> ListSinceAsync(DateOnly since, CancellationToken cancellationToken)
     {
         await using var context = await factory.CreateDbContextAsync(cancellationToken);

@@ -130,6 +130,8 @@ docker compose stop app && docker compose run --rm app backup restore NOME
 - **Backup agendado:** a aplicação faz um backup por dia no horário `AGS_BACKUP_TIME` (padrão `02:00`, no fuso da aplicação).
   Se o computador estava desligado no horário, o backup devido é feito assim que a aplicação sobe; uma falha é registrada e
   repetida em 1 hora. Sem `Backup__Directory`, a agenda fica desativada.
+- **Notificações:** a rotina diária do sino roda no horário `AGS_NOTIFICATIONS_TIME` (padrão `03:00`, depois do backup),
+  com a mesma recuperação ao subir; ver [rotina de notificações](../notifications/due-items.md#rotina-diária).
 - **Retenção:** mantém os `AGS_BACKUP_RETENTION` backups mais recentes (padrão 30). O **primeiro backup de cada mês** é marcado
   como mensal e nunca é apagado; o backup mais recente também nunca é apagado. Só pastas que são backups válidos são tocadas. Um documento da cópia compartilhada só é removido quando nenhum pacote mantido o referencia.
 - **Tela:** em **Configurações > Backup e restauração** (`/backups`): agenda e retenção, último resultado, **Fazer backup agora**

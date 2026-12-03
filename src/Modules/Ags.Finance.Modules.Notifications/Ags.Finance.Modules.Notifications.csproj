@@ -7,6 +7,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Ags.Finance.SharedKernel\Ags.Finance.SharedKernel.csproj" />
+    <ProjectReference Include="..\Ags.Finance.Modules.Invoices\Ags.Finance.Modules.Invoices.csproj" />
+    <ProjectReference Include="..\Ags.Finance.Modules.Reports\Ags.Finance.Modules.Reports.csproj" />
   </ItemGroup>
 
   <ItemGroup>
