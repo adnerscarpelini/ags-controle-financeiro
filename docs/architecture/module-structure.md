@@ -20,8 +20,9 @@ A aplicação é um **monólito modular**. Um único host web (`Ags.Finance.Web`
 | Reimbursements | `Ags.Finance.Modules.Reimbursements` | Pessoas e percentual padrão, reembolsos a receber e recebidos ([modelo](reimbursements.md)) | Accounts, Transactions |
 | Reports | `Ags.Finance.Modules.Reports` | Dashboard e análises, somente leitura | Identity, Accounts, Transactions, Invoices, Reimbursements, Preferences |
 | Imports | `Ags.Finance.Modules.Imports` | Importação/exportação CSV no layout oficial e versionado do sistema (#28/#29/#61/#62) | Identity, Accounts, Transactions, Invoices, Reimbursements |
+| Notifications | `Ags.Finance.Modules.Notifications` | Notificações internas do sino: geração diária, conteúdo estruturado, leitura e retenção ([módulo](notifications.md)) | Accounts, Transactions, Invoices, Reports |
 
-As dependências apontam sempre na direção da tabela, sem ciclos. `Reports` e `Imports` consomem os módulos de negócio (`Identity`, `Accounts`, `Transactions`, `Invoices`, `Reimbursements`), mas não um ao outro, para evitar ciclo. `Preferences` não depende de nenhum módulo; quem precisa de uma preferência (Invoices e Reports) a lê pelos `Contracts` dela, e Transactions continua sem consumi-la: o chamador informa o que for preciso. Uma dependência nova precisa ser registrada aqui.
+As dependências apontam sempre na direção da tabela, sem ciclos. `Reports` e `Imports` consomem os módulos de negócio (`Identity`, `Accounts`, `Transactions`, `Invoices`, `Reimbursements`), mas não um ao outro, para evitar ciclo. `Preferences` não depende de nenhum módulo; quem precisa de uma preferência (Invoices e Reports) a lê pelos `Contracts` dela, e Transactions continua sem consumi-la: o chamador informa o que for preciso. `Notifications` fica na ponta: consome os Contracts de que os geradores precisam, inclusive os de `Reports`, e nenhum módulo depende dele; só o host o usa. Uma dependência nova precisa ser registrada aqui.
 
 ## Camadas dentro de cada módulo
 

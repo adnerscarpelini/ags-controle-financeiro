@@ -3,6 +3,7 @@ using Ags.Finance.Modules.Attachments;
 using Ags.Finance.Modules.Diagnostics;
 using Ags.Finance.Modules.Identity;
 using Ags.Finance.Modules.Invoices;
+using Ags.Finance.Modules.Notifications;
 using Ags.Finance.Modules.Preferences;
 using Ags.Finance.Modules.Reimbursements;
 using Ags.Finance.Modules.Transactions;
@@ -92,6 +93,7 @@ internal static class DatabaseStartup
         await services.MigrateReimbursementsModuleAsync(cancellationToken);
         await services.MigratePreferencesModuleAsync(cancellationToken);
         await services.MigrateDiagnosticsModuleAsync(cancellationToken);
+        await services.MigrateNotificationsModuleAsync(cancellationToken);
     }
 
     /// <summary>

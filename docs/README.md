@@ -61,6 +61,7 @@ Requisitos, critérios de aceite e dúvidas permanecem nas issues.
 - [Hospedagem e distribuição Docker — implementada (#59)](architecture/web-hosting.md)
 - [Consistência financeira — decisões e fronteiras de domínio](architecture/financial-consistency.md)
 - [Reembolsos — modelo e fronteiras](architecture/reimbursements.md)
+- [Notificações — módulo e persistência (#164)](architecture/notifications.md)
 
 A persistência usa PostgreSQL (#60) e a distribuição é Docker Compose (#59), com backup e recuperação (#31).
 Não há migração de dados SQLite. O restante do produto continua nas issues,

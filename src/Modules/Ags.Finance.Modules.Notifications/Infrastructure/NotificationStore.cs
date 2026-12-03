@@ -1,0 +1,39 @@
+using Ags.Finance.Modules.Notifications.Application;
+using Ags.Finance.Modules.Notifications.Domain;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace Ags.Finance.Modules.Notifications.Infrastructure;
+
+internal sealed class NotificationStore(IDbContextFactory<NotificationsDbContext> factory) : INotificationStore
+{
+    public async Task<bool> AddAsync(Notification notification, CancellationToken cancellationToken)
+    {
+        await using var context = await factory.CreateDbContextAsync(cancellationToken);
+        if (await context.Set<Notification>().AnyAsync(x => x.Kind == notification.Kind && x.ReferenceDate == notification.ReferenceDate, cancellationToken))
+        {
+            return false;
+        }
+
+        context.Add(notification);
+        try
+        {
+            await context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // Outra execução gravou a do mesmo dia entre a consulta e a gravação: o índice único decide.
+            return false;
+        }
+    }
+
+    public async Task<IReadOnlyList<Notification>> ListSinceAsync(DateOnly since, CancellationToken cancellationToken)
+    {
+        await using var context = await factory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<Notification>().AsNoTracking()
+            .Where(x => x.ReferenceDate >= since)
+            .OrderByDescending(x => x.ReferenceDate).ThenByDescending(x => x.Id)
+            .ToListAsync(cancellationToken);
+    }
+}

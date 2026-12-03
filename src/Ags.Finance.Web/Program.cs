@@ -6,6 +6,7 @@ using Ags.Finance.Modules.Diagnostics;
 using Ags.Finance.Modules.Identity;
 using Ags.Finance.Modules.Imports;
 using Ags.Finance.Modules.Invoices;
+using Ags.Finance.Modules.Notifications;
 using Ags.Finance.Modules.Preferences;
 using Ags.Finance.Modules.Reimbursements;
 using Ags.Finance.Modules.Reports;
@@ -95,6 +96,7 @@ builder.Services
     .AddReimbursementsModule(connectionString)
     .AddPreferencesModule(connectionString)
     .AddDiagnosticsModule(connectionString)
+    .AddNotificationsModule(connectionString)
     .AddReportsModule()
     .AddImportsModule();
 builder.Services.AddHostedService<Ags.Finance.Web.Invoices.InvoiceClosingScheduler>();
