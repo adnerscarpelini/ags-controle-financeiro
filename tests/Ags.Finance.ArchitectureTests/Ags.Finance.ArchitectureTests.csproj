@@ -20,6 +20,7 @@
     <ProjectReference Include="..\..\src\Modules\Ags.Finance.Modules.Transactions\Ags.Finance.Modules.Transactions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Ags.Finance.Modules.Invoices\Ags.Finance.Modules.Invoices.csproj" />
     <ProjectReference Include="..\..\src\Modules\Ags.Finance.Modules.Diagnostics\Ags.Finance.Modules.Diagnostics.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ags.Finance.Modules.Notifications\Ags.Finance.Modules.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Modules\Ags.Finance.Modules.Preferences\Ags.Finance.Modules.Preferences.csproj" />
     <ProjectReference Include="..\..\src\Modules\Ags.Finance.Modules.Reimbursements\Ags.Finance.Modules.Reimbursements.csproj" />
     <ProjectReference Include="..\..\src\Modules\Ags.Finance.Modules.Reports\Ags.Finance.Modules.Reports.csproj" />
