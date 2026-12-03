@@ -24,8 +24,8 @@
                 <fieldset class="field" aria-label="Destino do cashback">
                     <legend>Onde o cashback entrou</legend>
                     <label class="checkbox"><input type="radio" name="cashback-destination" data-destination="account" checked="@(_destination == CashbackDestination.Account)" @onchange="() => _destination = CashbackDestination.Account" />Conta corrente <HelpTip Text="Cria uma receita Recebida em Cashback › Cashback recebido, na conta escolhida." /></label>
-                    <label class="checkbox"><input type="radio" name="cashback-destination" data-destination="invoice" checked="@(_destination == CashbackDestination.Invoice)" disabled="@(_targets.Count == 0)" @onchange="() => _destination = CashbackDestination.Invoice" />Abatimento na fatura Aberta <HelpTip Text="Reduz o saldo restante de uma fatura Aberta do mesmo cartão, sem criar receita." /></label>
-                    @if (_targets.Count == 0) { <p class="form-note" data-no-open-invoice>O cartão não tem fatura Aberta para receber o abatimento.</p> }
+                    <label class="checkbox"><input type="radio" name="cashback-destination" data-destination="invoice" checked="@(_destination == CashbackDestination.Invoice)" disabled="@(_targets.Count == 0)" @onchange="() => _destination = CashbackDestination.Invoice" />Abatimento em fatura seguinte <HelpTip Text="Reduz o saldo restante de uma fatura posterior do mesmo cartão, Aberta ou Fechada, sem criar receita. O banco costuma creditar o cashback na fatura seguinte, antes de ela fechar." /></label>
+                    @if (_targets.Count == 0) { <p class="form-note" data-no-open-invoice>O cartão não tem fatura posterior Aberta ou Fechada para receber o abatimento.</p> }
                 </fieldset>
                 @if (_destination == CashbackDestination.Account)
                 {
@@ -41,7 +41,7 @@
                     <div class="field">
                         <label for="cashback-target">Fatura que recebe o abatimento</label>
                         <select id="cashback-target" class="input" @bind="_target">
-                            @foreach (var month in _targets) { <option value="@Key(month)">Fatura @month</option> }
+                            @foreach (var invoice in _targets) { <option value="@Key(invoice.Month)">Fatura @invoice.Month · @StatusName(invoice.Status)</option> }
                         </select>
                     </div>
                 }
@@ -70,7 +70,7 @@
     public Guid? DefaultAccountExternalId { get; set; }
 
     private readonly Guid _confirmation = Guid.CreateVersion7();
-    private IReadOnlyList<ReferenceMonth> _targets = [];
+    private IReadOnlyList<SelectableInvoice> _targets = [];
     private DateOnly _date;
     private decimal _received;
     private CashbackDestination _destination = CashbackDestination.Account;
@@ -84,11 +84,14 @@
         _date = DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
         _received = decimal.Parse(Item.Expected.Amount.ToString("0.##", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
         _account = DefaultAccountExternalId is { } linked && Accounts.Any(x => x.ExternalId == linked) ? linked : Guid.Empty;
-        _targets = await Cashback.GetTargetInvoicesAsync(Item.CardExternalId, _date);
-        _target = _targets.Count > 0 ? Key(_targets[0]) : string.Empty;
+        // A lista vem em ordem de mês e começa pela fatura seguinte quando ela não está Paga.
+        _targets = await Cashback.GetTargetInvoicesAsync(Item.CardExternalId, Item.Month);
+        _target = _targets.Count > 0 ? Key(_targets[0].Month) : string.Empty;
     }
 
     private static string Key(ReferenceMonth month) => month.FirstDay.ToString("yyyy-MM", CultureInfo.InvariantCulture);
+
+    private static string StatusName(InvoiceStatus status) => status == InvoiceStatus.Closed ? "Fechada" : "Aberta";
 
     private async Task ConfirmAsync()
     {
@@ -96,7 +99,7 @@
         _busy = true;
         try
         {
-            var target = _targets.FirstOrDefault(x => Key(x) == _target);
+            var target = _targets.FirstOrDefault(x => Key(x.Month) == _target)?.Month ?? default;
             var destination = _received > 0 ? _destination : CashbackDestination.None;
             var result = await Cashback.ReceiveAsync(new(_confirmation, Item.CardExternalId, Item.Month, _date, new Money(_received), destination,
                 destination == CashbackDestination.Account && _account != Guid.Empty ? _account : null,

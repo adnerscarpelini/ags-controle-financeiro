@@ -55,6 +55,56 @@ public sealed class CashbackPageTests
 
         page.WaitForAssertion(() => Assert.Contains("Cashback 1,5%", page.Find("[data-card-cashback]").TextContent, StringComparison.Ordinal));
         Assert.Equal(1.5m, Assert.Single(await ui.Context.Services.GetRequiredService<IAccountCatalog>().GetCreditCardsAsync()).CashbackPercent);
+        Assert.False(Assert.Single(await ui.Context.Services.GetRequiredService<IAccountCatalog>().GetCreditCardsAsync()).CashbackInWholeUnits);
+    }
+
+    [Fact]
+    public async Task TheCardWindowSavesTheWholeUnitsOptionOnlyWithCashback()
+    {
+        await using var ui = await EntryUi.CreateAsync();
+        var page = ui.Context.Render<Cards>();
+        page.WaitForAssertion(() => Assert.NotEmpty(page.FindAll("[data-card-menu] button")));
+        await page.Find("[data-card-menu] button").ClickAsync(new MouseEventArgs());
+        ui.Popovers.WaitForAssertion(() => Assert.Contains(ui.Popovers.FindAll(".mud-popover-open .mud-menu-item"), x => x.TextContent.Trim() == "Editar"));
+        _ = ui.Popovers.FindAll(".mud-popover-open .mud-menu-item").Single(x => x.TextContent.Trim() == "Editar").ClickAsync(new MouseEventArgs());
+        ui.Dialogs.WaitForElement("#card-uses-cashback");
+        Assert.Empty(ui.Dialogs.FindAll("#card-cashback-whole"));
+
+        await ui.Dialogs.Find("#card-uses-cashback").ChangeAsync(true);
+        await ui.Dialogs.WaitForElement("#card-cashback-percent").ChangeAsync("1");
+        await ui.Dialogs.Find("#card-cashback-whole").ChangeAsync(true);
+        await ui.Dialogs.Find("#card-form").SubmitAsync(EventArgs.Empty);
+
+        var accounts = ui.Context.Services.GetRequiredService<IAccountCatalog>();
+        page.WaitForAssertion(() => Assert.Contains("Cashback 1%", page.Find("[data-card-cashback]").TextContent, StringComparison.Ordinal));
+        Assert.True(Assert.Single(await accounts.GetCreditCardsAsync()).CashbackInWholeUnits);
+    }
+
+    [Fact]
+    public async Task TheReceiveWindowSuggestsTheClosedNextInvoiceAndAllowsTheAllowanceThere()
+    {
+        await using var ui = await EntryUi.CreateAsync();
+        await EnableCashbackAsync(ui);
+        await BuyAsync(ui, 120);
+        Assert.True((await ui.Entries.CreateAsync(new(new DateOnly(2026, 9, 20), ui.Merchant, ui.ExpenseSubcategory, ui.Account, new Money(50), string.Empty, new ReferenceMonth(2026, 10), ui.Card, UseSelectedInvoice: true))).Succeeded);
+        await PaySeptemberAsync(ui, 120);
+        Assert.True((await ui.Context.Services.GetRequiredService<IInvoiceLifecycle>().CloseAsync(ui.Card, new ReferenceMonth(2026, 10))).Succeeded);
+        var page = OpenPanel(ui);
+        page.WaitForAssertion(() => Assert.Equal("A receber", page.Find("[data-cashback-status]").TextContent));
+
+        _ = page.Find("[data-receive-cashback]").ClickAsync(new MouseEventArgs());
+        ui.Dialogs.WaitForElement("#cashback-received");
+        await ui.Dialogs.Find("[data-destination='invoice']").ChangeAsync(true);
+        ui.Dialogs.WaitForAssertion(() => Assert.Equal("2026-10", ui.Dialogs.Find("#cashback-target").GetAttribute("value")));
+        Assert.Contains("Fatura 10/2026 · Fechada", ui.Dialogs.Find("#cashback-target").TextContent, StringComparison.Ordinal);
+        Assert.Contains("Fatura 11/2026 · Aberta", ui.Dialogs.Find("#cashback-target").TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("09/2026", ui.Dialogs.Find("#cashback-target").TextContent, StringComparison.Ordinal);
+        await ui.Dialogs.Find("[data-confirm-ok]").ClickAsync(new MouseEventArgs());
+
+        page.WaitForAssertion(() => Assert.Equal("Recebido", page.Find("[data-cashback-status]").TextContent));
+        var october = Assert.Single(await ui.Context.Services.GetRequiredService<IInvoiceCatalog>().GetMonthAsync(new ReferenceMonth(2026, 10)));
+        Assert.Equal(InvoiceStatus.Closed, october.Status);
+        Assert.Equal(new Money(1.20m), october.CashbackTotal);
     }
 
     [Fact]

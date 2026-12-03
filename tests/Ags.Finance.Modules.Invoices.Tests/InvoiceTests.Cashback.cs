@@ -13,10 +13,10 @@ public sealed partial class InvoiceTests
     private ICashbackCatalog Cashback => Provider.GetRequiredService<ICashbackCatalog>();
     private IEntryCatalog Entries => Provider.GetRequiredService<IEntryCatalog>();
 
-    private async Task SetCardCashbackAsync(decimal? percent, Guid? card = null, string name = "Cartão Exemplo")
+    private async Task SetCardCashbackAsync(decimal? percent, Guid? card = null, string name = "Cartão Exemplo", bool wholeUnits = false)
     {
         var saved = await Provider.GetRequiredService<IAccountCatalog>().SaveCreditCardAsync(new(card ?? _cardId, _accountId, name, CardBrand.Visa, new Money(10000), 3, 10, true, "green",
-            Cashback: new CardCashback(percent)));
+            Cashback: new CardCashback(percent, wholeUnits)));
         Assert.True(saved.Succeeded, saved.Error);
     }
 
@@ -214,9 +214,9 @@ public sealed partial class InvoiceTests
         await Entries.CreateAsync(Purchase(1200));
         await Entries.CreateAsync(Purchase(100, 11));
         await PayOctoberAsync();
-        var targets = await Cashback.GetTargetInvoicesAsync(_cardId, new DateOnly(2026, 9, 1));
-        Assert.Contains(s_november, targets);
-        Assert.DoesNotContain(s_october, targets);
+        var targets = await Cashback.GetTargetInvoicesAsync(_cardId, s_october);
+        Assert.Equal(new SelectableInvoice(s_november, InvoiceStatus.Open), targets[0]);
+        Assert.DoesNotContain(targets, x => x.Month <= s_october);
         Assert.False((await Cashback.ReceiveAsync(Receive(11.40m, CashbackDestination.Invoice, s_october))).Succeeded);
 
         var received = await Cashback.ReceiveAsync(Receive(11.40m, CashbackDestination.Invoice, s_november));
@@ -246,16 +246,78 @@ public sealed partial class InvoiceTests
     }
 
     [Fact]
-    public async Task AClosedTargetInvoiceCannotReceiveTheAllowance()
+    public async Task AClosedNextInvoiceReceivesTheAllowanceAndStaysClosedEvenWhenItsBalanceReachesZero()
     {
         await SetCardCashbackAsync(1m);
         await Entries.CreateAsync(Purchase(1200));
-        await Entries.CreateAsync(Purchase(100, 11));
+        await Entries.CreateAsync(Purchase(12, 11));
         await PayOctoberAsync();
         await Lifecycle.CloseAsync(_cardId, s_november);
+        Assert.Equal(new SelectableInvoice(s_november, InvoiceStatus.Closed), (await Cashback.GetTargetInvoicesAsync(_cardId, s_october))[0]);
 
-        Assert.False((await Cashback.ReceiveAsync(Receive(11.40m, CashbackDestination.Invoice, s_november))).Succeeded);
+        var received = await Cashback.ReceiveAsync(Receive(12, CashbackDestination.Invoice, s_november));
+
+        Assert.True(received.Succeeded, received.Error);
+        var november = Assert.Single(await Catalog.GetMonthAsync(s_november));
+        Assert.Equal(InvoiceStatus.Closed, november.Status);
+        Assert.Equal(Money.Zero, november.RemainingBalance);
+        Assert.Equal(new Money(12), november.Total);
+        Assert.DoesNotContain(november.PaymentHistory, x => x.Kind == InvoicePaymentKind.Payment);
+
+        // Desfazer com o destino Fechado remove o abatimento; o cashback volta a A receber.
+        var receipt = Assert.Single(await Cashback.GetMonthAsync(s_october)).Receipt!;
+        Assert.True((await Cashback.UndoAsync(receipt.ExternalId)).Succeeded);
+        Assert.Equal(new Money(12), Assert.Single(await Catalog.GetMonthAsync(s_november)).RemainingBalance);
         Assert.Equal(CashbackStatus.ToReceive, Assert.Single(await Cashback.GetMonthAsync(s_october)).Status);
+    }
+
+    [Fact]
+    public async Task APaidSameOrEarlierTargetIsRejectedAndThePaidNextInvoiceLeavesTheList()
+    {
+        await SetCardCashbackAsync(1m);
+        await Entries.CreateAsync(Purchase(100, 9));
+        await Entries.CreateAsync(Purchase(1200));
+        await Entries.CreateAsync(Purchase(100, 11));
+        await Entries.CreateAsync(Purchase(100, 12));
+        await PayOctoberAsync();
+        await (_database ?? throw new InvalidOperationException()).ExecuteAsync("UPDATE invoices.invoices SET \"Status\" = 2 WHERE \"Month\" = 202611");
+
+        var paid = await Cashback.ReceiveAsync(Receive(12, CashbackDestination.Invoice, s_november));
+        Assert.False(paid.Succeeded);
+        Assert.Contains("Paga", paid.Error, StringComparison.Ordinal);
+        var earlier = await Cashback.ReceiveAsync(Receive(12, CashbackDestination.Invoice, new ReferenceMonth(2026, 9)));
+        Assert.False(earlier.Succeeded);
+        Assert.Contains("posterior", earlier.Error, StringComparison.Ordinal);
+        Assert.False((await Cashback.ReceiveAsync(Receive(12, CashbackDestination.Invoice, s_october))).Succeeded);
+        Assert.Equal(CashbackStatus.ToReceive, Assert.Single(await Cashback.GetMonthAsync(s_october)).Status);
+
+        var targets = await Cashback.GetTargetInvoicesAsync(_cardId, s_october);
+        Assert.Equal(new ReferenceMonth(2026, 12), targets[0].Month);
+        Assert.DoesNotContain(targets, x => x.Month <= s_november);
+        Assert.Equal(targets.OrderBy(x => x.Month).ToList(), targets);
+    }
+
+    [Fact]
+    public async Task WholeUnitsCardRoundsTheInvoiceExpectedDownAndKeepsTheConfirmedExpected()
+    {
+        await SetCardCashbackAsync(1m);
+        await Entries.CreateAsync(Purchase(1234));
+        var single = (await Entries.CreateAsync(Purchase(899.90m))).ExternalId!.Value;
+        Assert.Equal(new Money(21.34m), Assert.Single(await Catalog.GetMonthAsync(s_october)).ExpectedCashback);
+
+        await SetCardCashbackAsync(1m, wholeUnits: true);
+
+        Assert.Equal(new Money(21m), Assert.Single(await Catalog.GetMonthAsync(s_october)).ExpectedCashback);
+        Assert.Equal(new Money(21m), Assert.Single(await Cashback.GetMonthAsync(s_october)).Expected);
+        Assert.Equal(new Money(9m), (await EntryAsync(single)).ExpectedCashback);
+
+        await PayOctoberAsync();
+        Assert.True((await Cashback.ReceiveAsync(Receive(21))).Succeeded);
+        await SetCardCashbackAsync(1m);
+
+        var item = Assert.Single(await Cashback.GetMonthAsync(s_october));
+        Assert.Equal(new Money(21m), item.Receipt!.Expected);
+        Assert.Equal(new Money(21.34m), item.Expected);
     }
 
     [Fact]

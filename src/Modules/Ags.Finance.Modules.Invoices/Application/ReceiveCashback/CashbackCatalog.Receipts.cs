@@ -40,12 +40,22 @@ internal sealed partial class CashbackCatalog
         }
         else if (receipt.Destination == Domain.CashbackDestination.Invoice)
         {
-            if (request.TargetMonth is not { Year: > 0 } targetMonth || targetMonth == request.Month) { return Failed("Escolha uma fatura Aberta do cartão para receber o abatimento."); }
-            // O guard confere a situação e o corte de fechamento e registra a fatura Aberta que ainda não existe.
-            if (await guard.RequireOpenAsync(card.ExternalId, targetMonth, cancellationToken) is not null
-                || await store.FindAsync(card.ExternalId, targetMonth, cancellationToken) is not { } target)
+            if (request.TargetMonth is not { Year: > 0 } targetMonth || targetMonth <= request.Month)
             {
-                return Failed($"A fatura {targetMonth} precisa estar Aberta para receber o abatimento.");
+                return Failed($"Escolha uma fatura do cartão posterior à {request.Month} para receber o abatimento.");
+            }
+            // O banco credita o cashback na fatura seguinte, que o usuário costuma ver já Fechada: Aberta e Fechada aceitam o abatimento,
+            // como exceção ao bloqueio da Fechada (igual ao ajuste de fatura). Só a Paga é recusada.
+            var target = await store.FindAsync(card.ExternalId, targetMonth, cancellationToken);
+            if (target?.Status == Domain.InvoiceStatus.Paid)
+            {
+                return Failed($"A fatura {targetMonth} está Paga e não pode receber o abatimento. Escolha uma fatura Aberta ou Fechada.");
+            }
+            if (target is null)
+            {
+                await store.SaveAsync(Domain.Invoice.Create(card.ExternalId, targetMonth), cancellationToken);
+                target = await store.FindAsync(card.ExternalId, targetMonth, cancellationToken);
+                if (target is null) { return Failed($"Não foi possível registrar a fatura {targetMonth} para receber o abatimento."); }
             }
             receipt.CreditInvoice(target.ExternalId);
             allowance = InvoicePayment.FromCashbackReceipt(receipt.ExternalId, target.ExternalId, request.Date, request.Received, $"Cashback da fatura {request.Month}");

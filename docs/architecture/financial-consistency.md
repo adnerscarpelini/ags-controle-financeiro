@@ -81,8 +81,12 @@ confirmados não podem ser editados ou excluídos pelos comandos de abatimento.
 - Previsto e A receber são derivados da situação da fatura (Aberta/Fechada e Paga); só o
   recebimento é gravado, em Invoices, um por fatura, no mesmo modelo dos reembolsos.
 - O recebimento em conta corrente é **receita** (Cashback › Cashback recebido), protegida contra
-  edição e exclusão em Lançamentos; o recebimento como abatimento é um `InvoicePayment` Cashback na
-  fatura Aberta do mesmo cartão, sem receita. Cada recebimento usa um único destino.
+  edição e exclusão em Lançamentos; o recebimento como abatimento é um `InvoicePayment` Cashback numa
+  fatura posterior do mesmo cartão, Aberta ou Fechada, sem receita. Abater na Fechada é exceção ao
+  bloqueio, como o ajuste de fatura: não reabre, não altera compras nem pagamentos e não marca Paga
+  (#162). Cada recebimento usa um único destino.
+- Com **Pago em reais inteiros** no cartão, o previsto da fatura é arredondado para baixo, para o real
+  inteiro; o previsto de cada compra mantém os centavos (#162).
 - Recebimento, receita e abatimento usam uma única operação financeira, com confirmação idempotente.
   Desfazer abatimento é bloqueado com o destino Pago; reabrir a fatura de origem não desfaz o recebimento.
 - Detalhes em [Cashback dos cartões](../invoices/cashback.md).

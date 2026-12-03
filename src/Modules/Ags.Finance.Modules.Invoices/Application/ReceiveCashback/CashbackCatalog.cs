@@ -10,10 +10,10 @@ namespace Ags.Finance.Modules.Invoices.Application.ReceiveCashback;
 
 /// <summary>
 /// Painel e recebimento de cashback. Segue o modelo dos reembolsos: Previsto e A receber são derivados das faturas;
-/// só o recebimento é gravado, junto com a receita (conta corrente) ou o abatimento (fatura Aberta) na mesma operação.
+/// só o recebimento é gravado, junto com a receita (conta corrente) ou o abatimento (fatura posterior Aberta ou Fechada) na mesma operação.
 /// </summary>
 internal sealed partial class CashbackCatalog(IInvoiceStore store, IInvoiceCatalog invoices, IAccountCatalog accounts, IEntryCatalog entries,
-    IClassificationCatalog classifications, IMerchantCatalog merchants, IInvoiceWriteGuard guard, IFinancialOperation operations) : ICashbackCatalog
+    IClassificationCatalog classifications, IMerchantCatalog merchants, IFinancialOperation operations) : ICashbackCatalog
 {
     internal const string CategoryName = "Cashback";
     internal const string SubcategoryName = "Cashback recebido";
@@ -51,14 +51,18 @@ internal sealed partial class CashbackCatalog(IInvoiceStore store, IInvoiceCatal
             return (IReadOnlyList<CashbackHistoryItem>)received.Concat(manual).OrderByDescending(x => x.Date).ThenBy(x => x.CardName, StringComparer.CurrentCulture).ToList();
         }, _ => true, cancellationToken);
 
-    public Task<IReadOnlyList<ReferenceMonth>> GetTargetInvoicesAsync(Guid cardExternalId, DateOnly date, CancellationToken cancellationToken = default)
+    public Task<IReadOnlyList<SelectableInvoice>> GetTargetInvoicesAsync(Guid cardExternalId, ReferenceMonth sourceMonth, CancellationToken cancellationToken = default)
         => operations.ExecuteAsync(async token =>
         {
-            if ((await accounts.GetCreditCardsAsync(false, token)).All(x => x.ExternalId != cardExternalId)) { return (IReadOnlyList<ReferenceMonth>)[]; }
-            var selection = await invoices.GetSelectableInvoicesAsync(cardExternalId, date, cancellationToken: token);
-            return (IReadOnlyList<ReferenceMonth>)selection.Invoices
-                .Where(x => x.Status == InvoiceStatus.Open && (selection.SuggestedMonth is not { } first || x.Month >= first))
-                .Select(x => x.Month).ToList();
+            if (sourceMonth.Year == 0 || sourceMonth == new ReferenceMonth(9999, 12)
+                || (await accounts.GetCreditCardsAsync(false, token)).All(x => x.ExternalId != cardExternalId)) { return (IReadOnlyList<SelectableInvoice>)[]; }
+            // Uma compra na véspera do fechamento da fatura seguinte cai nela: a seleção começa sempre pela N+1, mesmo sem registro gravado.
+            var next = sourceMonth.AddMonths(1);
+            if (await invoices.GetDatesAsync(cardExternalId, next, token) is not { } dates) { return (IReadOnlyList<SelectableInvoice>)[]; }
+            var selection = await invoices.GetSelectableInvoicesAsync(cardExternalId, dates.ClosingDate.AddDays(-1), cancellationToken: token);
+            return (IReadOnlyList<SelectableInvoice>)selection.Invoices
+                .Where(x => x.Month > sourceMonth && x.Status != InvoiceStatus.Paid)
+                .OrderBy(x => x.Month).ToList();
         }, _ => true, cancellationToken);
 
     private static CashbackReceiptDetails Describe(CashbackReceipt receipt, Dictionary<Guid, ReferenceMonth> months)
