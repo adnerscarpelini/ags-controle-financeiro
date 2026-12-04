@@ -22,4 +22,7 @@ internal interface INotificationStore
 
     /// <summary>Marca como lidas todas as não lidas.</summary>
     Task MarkAllAsReadAsync(DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>Exclui de vez as notificações com data de referência anterior a <paramref name="oldestKept"/>, lidas ou não.</summary>
+    Task<int> DeleteBeforeAsync(DateOnly oldestKept, CancellationToken cancellationToken);
 }

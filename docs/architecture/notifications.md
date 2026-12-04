@@ -1,9 +1,9 @@
 # Módulo de notificações
 
-**Estado:** módulo e persistência (#164), [sino](../notifications/notification-bell.md) (#165) e
-[vencimentos com a rotina diária](../notifications/due-items.md) (#166) e [dicas do dia](../notifications/daily-tips.md)
-(#167) e [fechamento do mês](../notifications/month-closing.md) (#168) implementados. A limpeza vem na issue
-[#169](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/169).
+**Estado:** módulo e persistência (#164), [sino](../notifications/notification-bell.md) (#165),
+[vencimentos com a rotina diária](../notifications/due-items.md) (#166), [dicas do dia](../notifications/daily-tips.md)
+(#167), [fechamento do mês](../notifications/month-closing.md) (#168) e [retenção de 30 dias](../notifications/retention.md)
+(#169) implementados.
 
 ## Contexto
 

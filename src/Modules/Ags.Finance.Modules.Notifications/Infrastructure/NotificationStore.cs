@@ -68,4 +68,10 @@ internal sealed class NotificationStore(IDbContextFactory<NotificationsDbContext
             .Where(x => x.ReadAt == null)
             .ExecuteUpdateAsync(setters => setters.SetProperty(x => x.ReadAt, now).SetProperty(x => x.UpdatedAt, now), cancellationToken);
     }
+
+    public async Task<int> DeleteBeforeAsync(DateOnly oldestKept, CancellationToken cancellationToken)
+    {
+        await using var context = await factory.CreateDbContextAsync(cancellationToken);
+        return await context.Set<Notification>().Where(x => x.ReferenceDate < oldestKept).ExecuteDeleteAsync(cancellationToken);
+    }
 }
