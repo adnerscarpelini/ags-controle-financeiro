@@ -34,7 +34,7 @@ internal sealed partial class NotificationScheduler(
 
         await using var scope = scopes.CreateAsyncScope();
         var result = await scope.ServiceProvider.GetRequiredService<INotificationRoutine>().RunAsync(cancellationToken);
-        if (result.Failed.Count == 0)
+        if (result.Succeeded)
         {
             _lastCompleted = today;
         }

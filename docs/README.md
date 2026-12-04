@@ -66,6 +66,7 @@ Requisitos, critérios de aceite e dúvidas permanecem nas issues.
 - [Vencimentos e rotina diária (#166)](notifications/due-items.md)
 - [Dicas do dia (#167)](notifications/daily-tips.md)
 - [Fechamento do mês (#168)](notifications/month-closing.md)
+- [Retenção de 30 dias (#169)](notifications/retention.md)
 
 A persistência usa PostgreSQL (#60) e a distribuição é Docker Compose (#59), com backup e recuperação (#31).
 Não há migração de dados SQLite. O restante do produto continua nas issues,

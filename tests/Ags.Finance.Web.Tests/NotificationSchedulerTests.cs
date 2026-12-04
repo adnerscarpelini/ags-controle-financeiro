@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Ags.Finance.Web.Tests;
 
-/// <summary>Rotina diária das notificações (#166): horário, recuperação ao subir, manutenção e nova tentativa.</summary>
+/// <summary>Rotina diária das notificações (#166, #169): horário, recuperação ao subir, manutenção e nova tentativa.</summary>
 public sealed class NotificationSchedulerTests
 {
     private static readonly TimeZoneInfo s_zone = TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
@@ -81,6 +81,22 @@ public sealed class NotificationSchedulerTests
     }
 
     [Fact]
+    public async Task AFailedCleanupIsRetriedAfterAnHour()
+    {
+        var scheduler = Scheduler();
+        _clock.SetLocal(2026, 12, 3, 3, 0);
+        _routine.CleanupFailed = true;
+        Assert.True(await scheduler.RunIfDueAsync(CancellationToken.None));
+
+        _clock.SetLocal(2026, 12, 3, 3, 30);
+        Assert.False(await scheduler.RunIfDueAsync(CancellationToken.None));
+        _routine.CleanupFailed = false;
+        _clock.SetLocal(2026, 12, 3, 4, 0);
+        Assert.True(await scheduler.RunIfDueAsync(CancellationToken.None));
+        Assert.Equal(2, _routine.Runs);
+    }
+
+    [Fact]
     public async Task AConfiguredTimeIsRespected()
     {
         var scheduler = Scheduler(new NotificationSettings(new TimeOnly(6, 30)));
@@ -135,10 +151,12 @@ public sealed class NotificationSchedulerTests
 
         public IReadOnlyList<NotificationKind> Failed { get; set; } = [];
 
+        public bool CleanupFailed { get; set; }
+
         public Task<NotificationRoutineResult> RunAsync(CancellationToken cancellationToken = default)
         {
             Runs++;
-            return Task.FromResult(new NotificationRoutineResult(DateOnly.MinValue, [], Failed));
+            return Task.FromResult(new NotificationRoutineResult(DateOnly.MinValue, [], Failed, CleanupFailed: CleanupFailed));
         }
     }
 }
