@@ -1,8 +1,9 @@
 # Módulo de notificações
 
 **Estado:** módulo e persistência (#164), [sino](../notifications/notification-bell.md) (#165) e
-[vencimentos com a rotina diária](../notifications/due-items.md) (#166) implementados. Os demais geradores e a limpeza vêm
-nas issues [#167](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/167) a
+[vencimentos com a rotina diária](../notifications/due-items.md) (#166) e [dicas do dia](../notifications/daily-tips.md)
+(#167) implementados. O fechamento do mês e a limpeza vêm nas issues
+[#168](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/168) e
 [#169](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/169).
 
 ## Contexto

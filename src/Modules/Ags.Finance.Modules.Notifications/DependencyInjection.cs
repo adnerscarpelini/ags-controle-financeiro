@@ -1,6 +1,8 @@
 using Ags.Finance.Modules.Notifications.Application;
 using Ags.Finance.Modules.Notifications.Application.GenerateNotifications;
+using Ags.Finance.Modules.Notifications.Application.GenerateNotifications.DailyTips;
 using Ags.Finance.Modules.Notifications.Application.GenerateNotifications.DueItems;
+using Ags.Finance.Modules.Notifications.Application.GenerateNotifications.Spending;
 using Ags.Finance.Modules.Notifications.Application.ReadNotifications;
 using Ags.Finance.Modules.Notifications.Contracts;
 using Ags.Finance.Modules.Notifications.Infrastructure;
@@ -28,7 +30,9 @@ public static class DependencyInjection
         services.AddScoped<INotifications, NotificationInboxReader>();
 
         // Geradores da rotina diária, na ordem em que rodam. Cada um depende só dos Contracts que já fazem as contas.
+        services.AddScoped<ISpendingReader, SpendingReader>();
         services.AddScoped<INotificationGenerator, DueItemsGenerator>();
+        services.AddScoped<INotificationGenerator, DailyTipsGenerator>();
         services.AddScoped<INotificationRoutine, NotificationRoutine>();
         return services;
     }

@@ -64,6 +64,7 @@ Requisitos, critérios de aceite e dúvidas permanecem nas issues.
 - [Notificações — módulo e persistência (#164)](architecture/notifications.md)
 - [Sino de notificações (#165)](notifications/notification-bell.md)
 - [Vencimentos e rotina diária (#166)](notifications/due-items.md)
+- [Dicas do dia (#167)](notifications/daily-tips.md)
 
 A persistência usa PostgreSQL (#60) e a distribuição é Docker Compose (#59), com backup e recuperação (#31).
 Não há migração de dados SQLite. O restante do produto continua nas issues,
