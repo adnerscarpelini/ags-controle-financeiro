@@ -2,6 +2,7 @@ using Ags.Finance.Modules.Notifications.Application;
 using Ags.Finance.Modules.Notifications.Application.GenerateNotifications;
 using Ags.Finance.Modules.Notifications.Application.GenerateNotifications.DailyTips;
 using Ags.Finance.Modules.Notifications.Application.GenerateNotifications.DueItems;
+using Ags.Finance.Modules.Notifications.Application.GenerateNotifications.MonthClosing;
 using Ags.Finance.Modules.Notifications.Application.GenerateNotifications.Spending;
 using Ags.Finance.Modules.Notifications.Application.ReadNotifications;
 using Ags.Finance.Modules.Notifications.Contracts;
@@ -33,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<ISpendingReader, SpendingReader>();
         services.AddScoped<INotificationGenerator, DueItemsGenerator>();
         services.AddScoped<INotificationGenerator, DailyTipsGenerator>();
+        services.AddScoped<INotificationGenerator, MonthClosingGenerator>();
         services.AddScoped<INotificationRoutine, NotificationRoutine>();
         return services;
     }
