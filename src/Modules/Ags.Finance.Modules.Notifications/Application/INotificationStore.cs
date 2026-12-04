@@ -11,6 +11,9 @@ internal interface INotificationStore
     /// <summary>Indica se já existe a notificação do tipo no dia.</summary>
     Task<bool> ExistsAsync(NotificationKind kind, DateOnly referenceDate, CancellationToken cancellationToken);
 
+    /// <summary>Indica se já existe a notificação do tipo com data de referência a partir de <paramref name="since"/>.</summary>
+    Task<bool> ExistsSinceAsync(NotificationKind kind, DateOnly since, CancellationToken cancellationToken);
+
     /// <summary>Notificações com data de referência a partir de <paramref name="since"/>, das mais recentes para as mais antigas.</summary>
     Task<IReadOnlyList<Notification>> ListSinceAsync(DateOnly since, CancellationToken cancellationToken);
 
