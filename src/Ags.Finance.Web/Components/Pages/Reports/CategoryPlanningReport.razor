@@ -45,7 +45,7 @@
                             <th scope="row">Receitas</th>
                             @for (var i = 0; i < report.Months.Count; i++)
                             {
-                                <PlanningCellView Cell="report.Income[i]" RowName="Receitas" MonthName="@MonthName(report.Months[i])" IsExpense="false" Class="@CurrentClass(report, report.Months[i])" DetailRequested="ShowDetail" />
+                                <PlanningCellView Cell="report.Income[i]" RowName="Receitas" MonthName="@MonthName(report.Months[i])" Class="@CurrentClass(report, report.Months[i])" DetailRequested="ShowDetail" />
                             }
                             <td class="numeric @ValueColor.Income(Sum(report.Income))">@Sum(report.Income)</td>
                         </tr>
@@ -53,7 +53,7 @@
                             <th scope="row">Despesas</th>
                             @for (var i = 0; i < report.Months.Count; i++)
                             {
-                                <PlanningCellView Cell="report.Expenses[i]" RowName="Despesas" MonthName="@MonthName(report.Months[i])" ShowAsNegative="true" IsExpense="true" Class="@CurrentClass(report, report.Months[i])" DetailRequested="ShowDetail" />
+                                <PlanningCellView Cell="report.Expenses[i]" RowName="Despesas" MonthName="@MonthName(report.Months[i])" ShowAsNegative="true" Class="@CurrentClass(report, report.Months[i])" DetailRequested="ShowDetail" />
                             }
                             <td class="numeric @ValueColor.Expense(Sum(report.Expenses))">@(-Sum(report.Expenses))</td>
                         </tr>
@@ -75,7 +75,7 @@
                             <td class="numeric">-</td>
                         </tr>
                         <PlanningCategoryRows Title="Receitas por categoria" Prefix="income" Categories="report.IncomeCategories" Months="report.Months" CurrentMonth="report.CurrentMonth" HeatColor="--color-income" Expanded="_expanded" Toggled="Toggle" DetailRequested="ShowDetail" />
-                        <PlanningCategoryRows Title="Despesas por categoria" Prefix="expense" Categories="report.ExpenseCategories" Months="report.Months" CurrentMonth="report.CurrentMonth" HeatColor="--color-expense" Expanded="_expanded" Toggled="Toggle" DetailRequested="ShowDetail" />
+                        <PlanningCategoryRows Title="Despesas por categoria" Prefix="expense" Categories="report.ExpenseCategories" Months="report.Months" CurrentMonth="report.CurrentMonth" HeatColor="--color-tertiary" Expanded="_expanded" Toggled="Toggle" DetailRequested="ShowDetail" />
                     </tbody>
                 </table>
             </div>

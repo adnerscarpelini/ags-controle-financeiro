@@ -11,7 +11,7 @@
 <MudDialog Class="app-dialog">
     <DialogContent>
         <div class="entry-column" aria-label="Receber cashback">
-            <p class="form-note">@Item.CardName · Fatura @Item.Month · Previsto: <span class="numeric @ValueColor.Income(Item.Expected)" data-receipt-expected>@Item.Expected</span></p>
+            <p class="form-note">@Item.CardName · Fatura @Item.Month · Previsto: <span class="numeric @ValueColor.Expected(Item.Expected)" data-receipt-expected>@Item.Expected</span></p>
             <div class="field-row">
                 <div class="field"><label for="cashback-date">Data do recebimento</label><input id="cashback-date" class="input" type="date" @bind="_date" required /></div>
                 <div class="field">

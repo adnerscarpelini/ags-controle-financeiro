@@ -34,29 +34,29 @@ public sealed partial class UiTokensTests
 
         string[] dark =
         [
-            "--color-background: #100F15",
-            "--color-sidebar: #15141C",
-            "--color-card: #191821",
-            "--color-surface: #1E1C27",
-            "--color-surface-raised: #23212D",
-            "--color-border: #2C2938",
-            "--color-border-strong: #8E8A99",
-            "--color-text-primary: #E6E1EC",
-            "--color-text-secondary: #ACA7B8",
-            "--color-accent: #CFBCFF",
-            "--color-accent-hover: #DECFFF",
-            "--color-accent-solid: #6847EC",
-            "--color-accent-solid-hover: #5D3CE0",
-            "--color-primary-container: #2A2048",
-            "--color-on-primary-container: #EADDFF",
-            "--color-secondary-container: #3B3548",
-            "--color-on-secondary-container: #E8DEF8",
-            "--color-inverse-surface: #E6E1EC",
+            "--color-background: #0E0E11",
+            "--color-sidebar: #15151A",
+            "--color-card: #1C1B22",
+            "--color-surface: #222128",
+            "--color-surface-raised: #28272F",
+            "--color-border: #34333D",
+            "--color-border-strong: #8F8C9A",
+            "--color-text-primary: #EAE8EF",
+            "--color-text-secondary: #B7B3C1",
+            "--color-accent: #CBB2FF",
+            "--color-accent-hover: #E0CCFF",
+            "--color-accent-solid: #7748DF",
+            "--color-accent-solid-hover: #8051EA",
+            "--color-primary-container: #35264E",
+            "--color-on-primary-container: #F0E5FF",
+            "--color-secondary-container: #34274D",
+            "--color-on-secondary-container: #EADFFF",
+            "--color-inverse-surface: #EAE8EF",
             "--color-inverse-on-surface: #1C1B20",
-            "--color-income: #5EE09B",
-            "--color-expense: #FF897D",
-            "--color-warning: #F7BE52",
-            "--color-info: #82B8FF",
+            "--color-income: #91D5A7",
+            "--color-expense: #F2A8A3",
+            "--color-warning: #E8C477",
+            "--color-info: #A4C7FF",
             "--color-bank-itau: #FB923C",
             "--color-bank-nubank: #A78BFA",
             "--color-bank-bradesco: #F87171",
@@ -78,7 +78,7 @@ public sealed partial class UiTokensTests
         string[] text =
         [
             "--color-text-primary", "--color-text-secondary", "--color-accent", "--color-accent-hover", "--color-income",
-            "--color-expense", "--color-warning", "--color-info", "--color-bank-itau", "--color-bank-nubank", "--color-bank-bradesco",
+            "--color-expense", "--color-warning", "--color-info", "--color-secondary", "--color-tertiary", "--color-bank-itau", "--color-bank-nubank", "--color-bank-bradesco",
         ];
 
         text = [.. text, .. palette.Keys.Where(x => x.StartsWith("--color-cat-", StringComparison.Ordinal))];
@@ -106,6 +106,11 @@ public sealed partial class UiTokensTests
             Check(failures, theme, "--color-income", "--color-primary-container", Pick("--color-income"), Pick("--color-primary-container"));
             Check(failures, theme, "--color-expense", "--color-primary-container", Pick("--color-expense"), Pick("--color-primary-container"));
             Check(failures, theme, "--color-on-secondary-container", "--color-secondary-container", Pick("--color-on-secondary-container"), Pick("--color-secondary-container"));
+            Check(failures, theme, "--color-on-primary", "--color-accent", Pick("--color-on-primary"), Pick("--color-accent"));
+            Check(failures, theme, "--color-on-secondary", "--color-secondary", Pick("--color-on-secondary"), Pick("--color-secondary"));
+            Check(failures, theme, "--color-on-tertiary", "--color-tertiary", Pick("--color-on-tertiary"), Pick("--color-tertiary"));
+            Check(failures, theme, "--color-on-tertiary-container", "--color-tertiary-container", Pick("--color-on-tertiary-container"), Pick("--color-tertiary-container"));
+            Check(failures, theme, "--color-on-error-container", "--color-error-container", Pick("--color-on-error-container"), Pick("--color-error-container"));
             Check(failures, theme, "--color-inverse-on-surface", "--color-inverse-surface", Pick("--color-inverse-on-surface"), Pick("--color-inverse-surface"));
         }
 

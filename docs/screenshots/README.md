@@ -4,10 +4,11 @@ Prints da aplicação com **dados fictícios** do universo Star Wars: bancos, co
 e lançamentos foram inventados só para a demonstração. Nenhum dado financeiro real aparece aqui.
 Os nomes são usados apenas como texto, sem logos ou marcas oficiais.
 
-As telas estão no tema escuro (o padrão), com a identidade visual roxa da
-[#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154), num computador a 1440x900, salvo quando
-indicado. Origem: [#135](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/135); prints refeitos após a
-#153 (cashback) e a #154.
+As telas mostram o design system Material Design 3 do AGS Finanças, com o novo símbolo da marca, superfícies
+tonais e destaque seletivo dos valores financeiros. As capturas foram feitas no tema escuro, em uma janela
+de aproximadamente 1440 × 900, salvo quando indicado. Esta galeria nasceu da
+[#135](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/135) e acompanha a reformulação visual
+do aplicativo.
 
 ## Dashboard
 
@@ -92,7 +93,7 @@ Despesas divididas com outras pessoas, com o percentual, o valor a receber e a s
 
 Janela de lançamento com valor, data, descrição, categoria, cartão e a fatura em que a compra entra.
 
-![Janela de nova despesa no cartão preenchida, com a fatura 12/2026 Aberta selecionada](new-expense.png)
+![Janela de nova despesa no cartão preenchida, com a fatura 01/2027 Aberta selecionada](new-expense.png)
 
 ## Configurações
 
@@ -108,7 +109,7 @@ Versão em execução, desenvolvedor e página do projeto.
 
 ## No celular
 
-Dashboard, Lançamentos e Cartões numa tela de celular (375x812), com o botão Novo flutuante.
+Dashboard, Lançamentos e Cartões numa tela de celular (390 × 844), com a barra de navegação inferior e o botão Novo flutuante.
 
 <p>
   <img src="dashboard-mobile.png" alt="Dashboard no celular" width="250">

@@ -9,44 +9,55 @@
 @inject IInvoiceCatalog Invoices
 @inject TimeProvider Clock
 
-<section class="panel summary-panel" aria-labelledby="card-invoices-title">
-    <h2 id="card-invoices-title"><span class="heading-icon heading-icon-expense" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.CreditCard" /></span>Faturas a pagar <HelpTip Text="O que falta pagar das faturas Abertas atuais e das Fechadas ainda não pagas: total gasto menos pagamentos, antecipações, cashback e descontos. Faturas pagas e parcelas de meses futuros não aparecem." /></h2>
-    @if (_rows is { } rows)
-    {
-        <strong class="numeric summary-hero @ValueColor.Owed(Sum(rows))" data-invoices-total>@Sum(rows)</strong>
-        @if (rows.Count == 0)
+<section class="panel summary-panel invoice-summary" aria-labelledby="card-invoices-title">
+    <div class="summary-overview">
+        <h2 id="card-invoices-title"><MudIcon Icon="@Icons.Material.Outlined.CreditCard" aria-hidden="true" />Faturas a pagar <HelpTip Text="O que falta pagar das faturas Abertas atuais e das Fechadas ainda não pagas: total gasto menos pagamentos, antecipações, cashback e descontos. Faturas pagas e parcelas de meses futuros não aparecem." /></h2>
+        @if (_rows is { } invoices)
         {
-            <p data-no-payable>Nenhuma fatura a pagar.</p>
+            <strong class="numeric summary-hero @ValueColor.Owed(Sum(invoices))" data-invoices-total>@Sum(invoices)</strong>
         }
         else
         {
-            <ul class="summary-list" aria-label="Faturas a pagar">
-                @foreach (var row in rows)
-                {
-                    <li class="summary-item" data-card-invoice="@row.Invoice.CardName" data-invoice-month="@row.Invoice.Month">
-                        <div class="summary-head">
-                            @if (row.Bank is not null) { <BankLogo Bank="row.Bank" /> }
-                            <div class="summary-title">
-                                <span><a class="summary-name" href="@InvoiceDetail.Url(row.Invoice.CardExternalId, row.Invoice.Month)">@row.Invoice.CardName</a>@(row.Archived ? " (arquivado)" : null) <span class="tag @StatusClass(row.Invoice.Status)" data-invoice-status>@StatusLabel(row.Invoice.Status)</span></span>
-                                @if (row.Dates is { } dates)
-                                {
-                                    <span class="row-note">
-                                        @* Depois do corte e antes do fechamento automático, a fatura ainda é Aberta, mas a data de fechamento já passou: não a anuncia. *@
-                                        @if (row.Invoice.Status == InvoiceStatus.Open && dates.ClosingDate >= _today) { <span>Fecha em @dates.ClosingDate.ToString("dd/MM", s_culture) · </span> }
-                                        <span class="@(dates.DueDate < _today ? ValueColor.Negative : null)" data-invoice-due>@(dates.DueDate < _today ? "Venceu em" : "Vence em") @dates.DueDate.ToString("dd/MM/yyyy", s_culture)</span>
-                                    </span>
-                                }
-                            </div>
-                            <div class="summary-amounts">
-                                <span class="numeric summary-value @ValueColor.Owed(row.Invoice.RemainingBalance)" data-invoice-remaining>@row.Invoice.RemainingBalance</span>
-                                <span class="summary-breakdown-line">Total <span data-invoice-total>@row.Invoice.Total</span>@if (!row.Deductions.IsZero) { <span> · abatido <span data-invoice-deductions>@row.Deductions</span></span> }</span>
-                            </div>
-                        </div>
-                    </li>
-                }
-            </ul>
+            <LoadingState Message="Carregando faturas…" />
         }
-        <a class="summary-link" href="cartoes">Ver cartões</a>
+    </div>
+    @if (_rows is { } rows)
+    {
+        <div class="summary-body">
+            @if (rows.Count == 0)
+            {
+                <p data-no-payable>Nenhuma fatura a pagar.</p>
+            }
+            else
+            {
+                <ul class="summary-list" aria-label="Faturas a pagar">
+                    @foreach (var row in rows)
+                    {
+                        <li class="summary-item" data-card-invoice="@row.Invoice.CardName" data-invoice-month="@row.Invoice.Month">
+                            <div class="summary-head">
+                                @if (row.Bank is not null) { <BankLogo Bank="row.Bank" /> }
+                                <div class="summary-title">
+                                    <span><a class="summary-name" href="@InvoiceDetail.Url(row.Invoice.CardExternalId, row.Invoice.Month)">@row.Invoice.CardName</a>@(row.Archived ? " (arquivado)" : null) <span class="tag @StatusClass(row.Invoice.Status)" data-invoice-status>@StatusLabel(row.Invoice.Status)</span></span>
+                                    @if (row.Dates is { } dates)
+                                    {
+                                        <span class="row-note">
+                                            @* Depois do corte e antes do fechamento automático, a fatura ainda é Aberta, mas a data de fechamento já passou: não a anuncia. *@
+                                            @if (row.Invoice.Status == InvoiceStatus.Open && dates.ClosingDate >= _today) { <span>Fecha em @dates.ClosingDate.ToString("dd/MM", s_culture) · </span> }
+                                            <span class="@(dates.DueDate < _today ? ValueColor.Negative : null)" data-invoice-due>@(dates.DueDate < _today ? "Venceu em" : "Vence em") @dates.DueDate.ToString("dd/MM/yyyy", s_culture)</span>
+                                        </span>
+                                    }
+                                </div>
+                                <div class="summary-amounts">
+                                    <span class="numeric summary-value @ValueColor.Owed(row.Invoice.RemainingBalance)" data-invoice-remaining>@row.Invoice.RemainingBalance</span>
+                                    <span class="summary-breakdown-line">Total <span data-invoice-total>@row.Invoice.Total</span>@if (!row.Deductions.IsZero) { <span> · abatido <span data-invoice-deductions>@row.Deductions</span></span> }</span>
+                                </div>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        <a class="summary-link" href="cartoes">Ver cartões <MudIcon Icon="@Icons.Material.Outlined.ArrowForward" aria-hidden="true" /></a>
     }
 </section>
 

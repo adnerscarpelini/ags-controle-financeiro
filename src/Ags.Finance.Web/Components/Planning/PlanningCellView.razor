@@ -21,12 +21,10 @@
     [Parameter] public bool ShowAsNegative { get; set; }
     /// <summary>Token da cor do calor; sem ele a célula não é colorida.</summary>
     [Parameter] public string? HeatColor { get; set; }
-    /// <summary>Se o valor é despesa (vermelho) ou receita (verde); zero fica neutro.</summary>
-    [Parameter, EditorRequired] public bool IsExpense { get; set; }
     [Parameter] public string? Class { get; set; }
     [Parameter] public EventCallback<string> DetailRequested { get; set; }
 
-    private string ColorClass => ValueColor.OfKind(Cell.Amount, IsExpense);
+    private string ColorClass => Cell.HasForecast ? ValueColor.Expected(Cell.Amount) : ValueColor.Neutral;
 
     private string Text => Cell.Amount.IsZero ? "-" : (ShowAsNegative ? -Cell.Amount : Cell.Amount).ToString();
 

@@ -1,0 +1,8 @@
+<div class="loading-state" role="status">
+    <MudProgressCircular Indeterminate="true" Size="Size.Small" Color="Color.Primary" aria-hidden="true" />
+    <span>@Message</span>
+</div>
+
+@code {
+    [Parameter] public string Message { get; set; } = "Carregando…";
+}

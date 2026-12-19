@@ -3,14 +3,14 @@ using Ags.Finance.Web.Components.Common;
 
 namespace Ags.Finance.Web.Tests;
 
-/// <summary>Despesa em vermelho, receita em verde, saldo pelo sinal e zero em cor neutra (#112).</summary>
+/// <summary>Valores rotineiros são neutros e o feedback financeiro usa ênfase semântica.</summary>
 public sealed class ValueColorTests
 {
     [Theory]
-    [InlineData(10, ValueColor.Negative)]
-    [InlineData(-10, ValueColor.Negative)]
+    [InlineData(10, ValueColor.Neutral)]
+    [InlineData(-10, ValueColor.Neutral)]
     [InlineData(0, ValueColor.Neutral)]
-    public void AnExpenseIsRedUnlessItIsZero(decimal amount, string expected)
+    public void AnExpenseIsNeutral(decimal amount, string expected)
         => Assert.Equal(expected, ValueColor.Expense(new Money(amount)));
 
     [Theory]
@@ -20,18 +20,27 @@ public sealed class ValueColorTests
         => Assert.Equal(expected, ValueColor.Income(new Money(amount)));
 
     [Theory]
-    [InlineData(10, ValueColor.Positive)]
+    [InlineData(10, ValueColor.Neutral)]
     [InlineData(-10, ValueColor.Negative)]
     [InlineData(0, ValueColor.Neutral)]
-    public void ABalanceFollowsItsSign(decimal amount, string expected)
+    public void OnlyANegativeBalanceSignalsAttention(decimal amount, string expected)
         => Assert.Equal(expected, ValueColor.Balance(new Money(amount)));
 
     [Theory]
-    [InlineData(10, ValueColor.Negative)]
+    [InlineData(10, ValueColor.Neutral)]
     [InlineData(-10, ValueColor.Positive)]
     [InlineData(0, ValueColor.Neutral)]
-    public void AnAmountOwedIsRedAndACreditIsGreen(decimal amount, string expected)
+    public void AnAmountOwedIsNeutralAndACreditIsPositive(decimal amount, string expected)
         => Assert.Equal(expected, ValueColor.Owed(new Money(amount)));
+
+    [Theory]
+    [InlineData(10, ValueColor.Forecast, ValueColor.Negative)]
+    [InlineData(0, ValueColor.Neutral, ValueColor.Neutral)]
+    public void ForecastsAndOverdueAmountsHaveDistinctEmphasis(decimal amount, string forecast, string overdue)
+    {
+        Assert.Equal(forecast, ValueColor.Expected(new Money(amount)));
+        Assert.Equal(overdue, ValueColor.Overdue(new Money(amount)));
+    }
 
     [Fact]
     public void AnUnknownPercentIsNeutral()

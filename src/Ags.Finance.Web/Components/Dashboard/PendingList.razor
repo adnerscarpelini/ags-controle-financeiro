@@ -3,7 +3,7 @@
 
 @if (Items.Count == 0)
 {
-    <p>@Empty</p>
+    <p class="agenda-empty"><MudIcon Icon="@Icons.Material.Outlined.CheckCircleOutline" aria-hidden="true" />@Empty</p>
 }
 else
 {
@@ -19,7 +19,7 @@ else
                 }
                 else
                 {
-                    <span class="numeric @(item.IsIncome ? ValueColor.Positive : ValueColor.Negative)">@(item.IsIncome ? "+" : "-")@item.Amount</span>
+                    <span class="numeric @(Late ? ValueColor.Overdue(item.Amount) : ValueColor.Neutral)">@(item.IsIncome ? "+" : "-")@item.Amount</span>
                 }
                 </li>
         }

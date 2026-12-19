@@ -21,8 +21,8 @@
 @if (_message is not null) { <p class="form-error" role="alert" data-cashback-error>@_message</p> }
 
 <section class="stat-cards" aria-label="Totais do cashback do mês">
-    <StatCard ValueClass="@ValueColor.Income(ExpectedTotal)" Label="Previsto" Help="Soma do previsto das faturas do mês: o percentual gravado em cada compra." Value="@ExpectedTotal.ToString()" Testid="cashback-expected" />
-    <StatCard ValueClass="@ValueColor.Income(ToReceiveTotal)" Label="A receber" Help="Previsto das faturas Pagas que ainda não tiveram o cashback confirmado." Value="@ToReceiveTotal.ToString()" Testid="cashback-to-receive" />
+    <StatCard ValueClass="@ValueColor.Expected(ExpectedTotal)" Label="Previsto" Help="Soma do previsto das faturas do mês: o percentual gravado em cada compra." Value="@ExpectedTotal.ToString()" Testid="cashback-expected" />
+    <StatCard ValueClass="@ValueColor.Expected(ToReceiveTotal)" Label="A receber" Help="Previsto das faturas Pagas que ainda não tiveram o cashback confirmado." Value="@ToReceiveTotal.ToString()" Testid="cashback-to-receive" />
     <StatCard ValueClass="@ValueColor.Income(ReceivedTotal)" Label="Recebido" Help="O que o banco de fato devolveu nas faturas do mês." Value="@ReceivedTotal.ToString()" Testid="cashback-received" />
 </section>
 
@@ -41,7 +41,7 @@
                 <span class="row-title">@item.CardName</span>
                 <span class="row-note">Fatura @item.Month · @InvoiceStatusLabel(item.InvoiceStatus)@(item.Receipt is { } note ? $" · {DestinationText(note)}" : string.Empty)</span>
             </MudTd>
-            <MudTd DataLabel="Previsto" Class="@($"numeric {ValueColor.Income(Expected(item))}")" data-cashback-row-expected>@Expected(item)</MudTd>
+            <MudTd DataLabel="Previsto" Class="@($"numeric {ValueColor.Expected(Expected(item))}")" data-cashback-row-expected>@Expected(item)</MudTd>
             <MudTd DataLabel="Recebido" Class="@($"numeric {(item.Receipt is { } shown ? ValueColor.Income(shown.Received) : ValueColor.Neutral)}")" data-cashback-row-received>@(item.Receipt is { } receipt ? receipt.Received.ToString() : "—")</MudTd>
             <MudTd DataLabel="Situação"><span class="tag @(item.Status == CashbackStatus.ToReceive ? "status-pending" : null)" data-cashback-status>@StatusLabel(item)</span></MudTd>
             <MudTd DataLabel="Ações" Class="col-actions">

@@ -13,6 +13,10 @@
             <StatCard ValueClass="@ValueColor.Expense(summary.Expenses)" Label="A pagar no mês" Help="Tudo o que cai neste mês: contas fora do cartão e as faturas do mês. No cartão, a compra conta no mês da fatura." Value="@Negative(summary.Expenses).ToString()" Testid="expenses" />
         </div>
     }
+    else
+    {
+        <LoadingState Message="Carregando totais do mês…" />
+    }
 </section>
 
 @code {

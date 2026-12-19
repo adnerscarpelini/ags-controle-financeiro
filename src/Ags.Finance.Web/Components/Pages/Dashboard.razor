@@ -8,7 +8,7 @@
 @inject EntryChangeNotifier EntryChanges
 
 @* Duas faixas (issue 143): "Hoje" mostra a posição atual e não depende de mês; "Mês" tem o seletor, que só afeta os totais e as categorias. *@
-<div class="page-head"><PageHeader Title="Dashboard" /></div>
+<div class="page-head dashboard-page-head"><PageHeader Title="Dashboard" /></div>
 @if (!_sections.AnyVisible)
 {
     <section class="panel" data-testid="no-sections"><EmptyState Icon="@Icons.Material.Outlined.Home" Message="Nenhuma seção do dashboard está visível." /><p class="form-note center">Escolha o que exibir em <a href="configuracoes">Configurações</a>.</p></section>
@@ -20,14 +20,16 @@
             <h2 id="today-title">Hoje</h2>
             <span class="band-note">Sua situação em @_today.ToString("dd/MM/yyyy", s_culture)</span>
         </div>
-        @if (_sections.Summary || _sections.Invoices)
-        {
-            <div class="dashboard-columns">
-                @if (_sections.Summary) { <CheckingAccountsSummary @key="@($"accounts-{_version}")" /> }
-                @if (_sections.Invoices) { <CardInvoicesSummary @key="@($"invoices-{_version}")" /> }
-            </div>
-        }
-        @if (_sections.Pending) { <PendingSection @key="@($"pending-{_version}")" /> }
+        <div class="dashboard-today-layout">
+            @if (_sections.Summary || _sections.Pending)
+            {
+                <div class="dashboard-position">
+                    @if (_sections.Summary) { <CheckingAccountsSummary @key="@($"accounts-{_version}")" /> }
+                    @if (_sections.Pending) { <PendingSection @key="@($"pending-{_version}")" /> }
+                </div>
+            }
+            @if (_sections.Invoices) { <CardInvoicesSummary @key="@($"invoices-{_version}")" /> }
+        </div>
     </section>
 }
 @if (_sections.Summary || _sections.Categories)

@@ -29,7 +29,7 @@
     <DialogContent>
         <form id="entry-form" data-ready="@(_loaded ? "true" : "false")" class="entry-form @(_showDetails ? "entry-form-details" : null)" @onsubmit="() => SaveAsync(closeAfterSave: true)" @onsubmit:preventDefault @onkeydown="KeyDownAsync">
             <div class="entry-column">
-                <MoneyField @ref="_amountField" Id="entry-amount" Label="@(HasInstallments ? "Valor total" : "Valor")" @bind-Value="_amount" Class="@AmountClass" AutoFocus="true" />
+                <MoneyField @ref="_amountField" Id="entry-amount" Label="@(HasInstallments ? "Valor total" : "Valor")" @bind-Value="_amount" AutoFocus="true" />
 
                 @if (!IsCard)
                 {
@@ -286,7 +286,6 @@
     private bool HasInstallments => _installments > 1;
     private DateOnly Today => DateOnly.FromDateTime(Clock.GetLocalNow().DateTime);
     private string PaidLabel => _isPaid ? IsExpense ? "Pago" : "Recebido" : IsExpense ? "Não foi pago" : "Não foi recebido";
-    private string AmountClass => _amount == 0 ? "amount-neutral" : IsCard || IsExpense ? "amount-expense" : "amount-income";
 
     private string Title => (IsEditing, IsCard, IsExpense) switch
     {

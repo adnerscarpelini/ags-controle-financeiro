@@ -7,6 +7,10 @@
     <CategoryTable Id="expense-categories" Title="Despesas por categoria" NameHeader="Categoria" Lines="report.Expenses" Total="report.TotalExpenses" Expense="true" Chart="true" TopCount="TopCount" />
     <CategoryTable Id="income-origins" Title="Receitas por origem" NameHeader="Categoria > subcategoria" Lines="report.Income" Total="report.TotalIncome" />
 }
+else
+{
+    <LoadingState Message="Carregando categorias…" />
+}
 
 @code {
     private CategoryReport? _report;
