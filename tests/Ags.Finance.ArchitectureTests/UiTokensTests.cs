@@ -34,20 +34,29 @@ public sealed partial class UiTokensTests
 
         string[] dark =
         [
-            "--color-background: #0B0B10",
-            "--color-surface: #1B1B25",
-            "--color-surface-raised: #22222E",
-            "--color-border: #24242E",
-            "--color-text-primary: #F3F3F8",
-            "--color-text-secondary: #9C9CB0",
-            "--color-accent: #9A8AFF",
-            "--color-accent-hover: #B4A8FF",
-            "--color-accent-solid: #7150F2",
-            "--color-accent-solid-hover: #6A47EA",
-            "--color-income: #3DDC97",
-            "--color-expense: #FF6B81",
-            "--color-warning: #F4B740",
-            "--color-info: #6CB6FF",
+            "--color-background: #100F15",
+            "--color-sidebar: #15141C",
+            "--color-card: #191821",
+            "--color-surface: #1E1C27",
+            "--color-surface-raised: #23212D",
+            "--color-border: #2C2938",
+            "--color-border-strong: #8E8A99",
+            "--color-text-primary: #E6E1EC",
+            "--color-text-secondary: #ACA7B8",
+            "--color-accent: #CFBCFF",
+            "--color-accent-hover: #DECFFF",
+            "--color-accent-solid: #6847EC",
+            "--color-accent-solid-hover: #5D3CE0",
+            "--color-primary-container: #2A2048",
+            "--color-on-primary-container: #EADDFF",
+            "--color-secondary-container: #3B3548",
+            "--color-on-secondary-container: #E8DEF8",
+            "--color-inverse-surface: #E6E1EC",
+            "--color-inverse-on-surface: #1C1B20",
+            "--color-income: #5EE09B",
+            "--color-expense: #FF897D",
+            "--color-warning: #F7BE52",
+            "--color-info: #82B8FF",
             "--color-bank-itau: #FB923C",
             "--color-bank-nubank: #A78BFA",
             "--color-bank-bradesco: #F87171",
@@ -91,6 +100,13 @@ public sealed partial class UiTokensTests
             // Rótulo do botão principal: branco sobre o roxo sólido (e sobre o roxo do hover).
             Check(failures, theme, OnAccent, "--color-accent-solid", OnAccent, Pick("--color-accent-solid"));
             Check(failures, theme, OnAccent, "--color-accent-solid-hover", OnAccent, Pick("--color-accent-solid-hover"));
+
+            // Containers tonais e superfície inversa do Material Design 3 (#171).
+            Check(failures, theme, "--color-on-primary-container", "--color-primary-container", Pick("--color-on-primary-container"), Pick("--color-primary-container"));
+            Check(failures, theme, "--color-income", "--color-primary-container", Pick("--color-income"), Pick("--color-primary-container"));
+            Check(failures, theme, "--color-expense", "--color-primary-container", Pick("--color-expense"), Pick("--color-primary-container"));
+            Check(failures, theme, "--color-on-secondary-container", "--color-secondary-container", Pick("--color-on-secondary-container"), Pick("--color-secondary-container"));
+            Check(failures, theme, "--color-inverse-on-surface", "--color-inverse-surface", Pick("--color-inverse-on-surface"), Pick("--color-inverse-surface"));
         }
 
         Assert.True(failures.Count == 0, "Contraste abaixo de 4,5:1: " + string.Join("; ", failures));

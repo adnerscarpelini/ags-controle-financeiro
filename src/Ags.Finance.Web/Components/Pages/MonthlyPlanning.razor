@@ -58,7 +58,7 @@
     <div class="monthly-plan-actions">
         <button class="button button-secondary" @onclick="() => _showEditor = true" disabled="@_busy">Editar planejamento</button>
         <button class="button" @onclick="AddCategory" disabled="@_busy">Novo orçamento de categoria</button>
-        <button class="button button-secondary" @onclick="() => _deletePlan = true" disabled="@_busy">Excluir planejamento</button>
+        <button class="button button-danger" @onclick="() => _deletePlan = true" disabled="@_busy">Excluir planejamento</button>
         <div class="field"><label for="monthly-plan-card-view">Visualização do cartão</label><select id="monthly-plan-card-view" @bind="_cardView" @bind:after="ChangeCardViewAsync" disabled="@_busy"><option value="@MonthlyPlanCardView.InvoiceDate">Pela data da fatura</option><option value="@MonthlyPlanCardView.PurchaseDate">Pela data da compra</option></select></div>
         <div class="field"><label for="monthly-plan-search">Buscar categoria</label><input id="monthly-plan-search" @bind="_search" @bind:event="oninput" /></div>
     </div>

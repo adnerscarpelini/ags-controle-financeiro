@@ -7,14 +7,14 @@ aplicação no celular como um app: ícone na tela inicial e tela cheia, sem a b
 
 | Peça | Arquivo | Função |
 | --- | --- | --- |
-| Manifesto | `wwwroot/manifest.webmanifest` | Nome, `display: standalone`, `start_url` e escopo `/`, `background_color` = token `Background` (`#121212`), `theme_color` = token `Accent` (`#10B981`), ícones 192, 512 e maskable 512. |
+| Manifesto | `wwwroot/manifest.webmanifest` | Nome, `display: standalone`, `start_url` e escopo `/`, `background_color` = token `Background` (`#100F15`), `theme_color` = token `AccentSolid` (`#6847EC`), ícones 192, 512 e maskable 512. |
 | Ícones | `wwwroot/img/icon-*.png`, `apple-touch-icon.png` | Gerados do logo do projeto sobre o fundo `Background`; o maskable usa margem para a área segura. |
 | Service worker | `wwwroot/sw.js` | Mínimo: só trata navegações e, se o servidor não responde, mostra a página offline. Não guarda nem serve dados; páginas, circuito e recursos vão sempre ao servidor. |
-| Página offline | `wwwroot/offline.html` | "Não encontrei o servidor", com o motivo provável e o botão de tentar de novo. Usa `tokens.css`, guardado no cache só para isso. |
+| Página offline | `wwwroot/offline.html` | "Não encontrei o servidor", com o motivo provável e botão pílula Material Design 3 para tentar de novo. Usa `tokens.css`, guardado no cache só para isso. |
 | Registro | `wwwroot/js/pwa.js`, tags em `App.razor` | Registra o service worker em contexto seguro; `manifest`, `apple-touch-icon` e `viewport-fit=cover` no `<head>`. |
 
 Os arquivos da PWA são estáticos e portanto públicos; **todas as páginas e endpoints de dados continuam exigindo login**
-(`AccessControlTests`, `PwaTests`). Nada é carregado de CDN. As cores do manifesto são as dos tokens escuros, com o roxo `AccentSolid` como cor do tema (conferidas em teste; [#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154)); a cor da barra do navegador acompanha o tema por `js/theme.js` ([#71](hide-values.md)); o `<head>` não repete cores literais, conforme a regra de tokens.
+(`AccessControlTests`, `PwaTests`). Nada é carregado de CDN. As cores do manifesto são as dos tokens escuros Material Design 3, com o roxo `AccentSolid` (`#6847EC`) como cor do tema e `Background` (`#100F15`) como fundo (conferidas em teste; [#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154), [#171](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/171)); a cor da barra do navegador acompanha o tema por `js/theme.js` ([#71](hide-values.md)); o `<head>` não repete cores literais, conforme a regra de tokens.
 
 ## Requisito: HTTPS confiado no aparelho
 
@@ -45,6 +45,6 @@ não foi feito nesta entrega:
 5. Em Lançamentos, lançar uma despesa só com toque, sem zoom nem rolagem horizontal.
 6. Conferir Dashboard e Faturas no celular.
 
-## Interface no celular (#103)
+## Interface no celular (#103, #171)
 
-O PWA usa a mesma interface responsiva: abaixo de 768 px, gaveta, **+ Novo** flutuante, janelas em tela cheia e tabelas em cards. Veja [layout e navegação](layout-and-navigation.md). As folgas de área segura do aparelho (`safe-area-inset-*`) valem também para o botão flutuante e para o rodapé das janelas.
+O PWA usa a mesma interface responsiva Android Material Design 3: abaixo de 768 px, barra superior, barra inferior fixa (`MobileBottomNav`), gaveta modal para destinos secundários, FAB **+ Novo** em *squircle* acima da barra inferior, janelas em tela cheia e tabelas em cards. Veja [layout e navegação](layout-and-navigation.md). As folgas de área segura do aparelho (`safe-area-inset-*`) valem também para a barra inferior, o botão flutuante e o rodapé das janelas.

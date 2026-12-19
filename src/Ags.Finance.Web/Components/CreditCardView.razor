@@ -48,16 +48,16 @@
         <p class="form-warning" data-pending-invoice>@(CanSettle(pending) ? $"Fatura {pending.Month} fechada, sem saldo a pagar: falta confirmar a quitação" : $"Fatura {pending.Month} fechada: {pending.RemainingBalance} a pagar")</p>
     }
     <footer class="entity-card-foot wallet-card-actions" @onclick:stopPropagation="true">
-        <MudButton Variant="Variant.Outlined" Size="Size.Small" data-open-invoice OnClick="() => Open.InvokeAsync()">Ver fatura</MudButton>
+        <MudButton Variant="Variant.Text" Size="Size.Small" data-open-invoice OnClick="() => Open.InvokeAsync()">Ver fatura</MudButton>
         @if (Payable is { } settleable && CanSettle(settleable))
         {
             <MudTooltip Text="Sem saldo a pagar: a fatura passa a Paga, sem pagamento nem débito na conta.">
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" data-settle-invoice OnClick="() => Settle.InvokeAsync(settleable)">Confirmar quitação</MudButton>
+                <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" Class="button-tonal" data-settle-invoice OnClick="() => Settle.InvokeAsync(settleable)">Confirmar quitação</MudButton>
             </MudTooltip>
         }
         else if (Payable is { } payable)
         {
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Small" data-pay-invoice OnClick="() => Pay.InvokeAsync(payable)">Pagar fatura</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Secondary" Size="Size.Small" Class="button-tonal" data-pay-invoice OnClick="() => Pay.InvokeAsync(payable)">Pagar fatura</MudButton>
         }
         else if (Invoice is { Status: InvoiceStatus.Paid })
         {

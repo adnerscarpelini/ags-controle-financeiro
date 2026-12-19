@@ -1,0 +1,24 @@
+@* Barra inferior fixa no celular, no padrão Android Material Design 3 (issue 171). Os demais destinos continuam na gaveta. *@
+<nav aria-label="Atalhos principais" class="bottom-nav" data-bottom-nav>
+    @foreach (var item in s_items)
+    {
+        <NavLink href="@item.Href" Match="NavLinkMatch.Prefix" class="bottom-nav-link" ActiveClass="active">
+            <span class="bottom-nav-pill" aria-hidden="true">
+                <MudIcon Icon="@item.Icon" />
+            </span>
+            <span class="bottom-nav-label">@item.Label</span>
+        </NavLink>
+    }
+</nav>
+
+@code {
+    private sealed record BottomItem(string Label, string Icon, string Href);
+
+    private static readonly BottomItem[] s_items =
+    [
+        new("Início", Icons.Material.Outlined.Home, "dashboard"),
+        new("Lançamentos", Icons.Material.Outlined.ReceiptLong, "lancamentos"),
+        new("Cartões", Icons.Material.Outlined.CreditCard, "cartoes"),
+        new("Planejamento", Icons.Material.Outlined.PieChart, "planejamento"),
+    ];
+}

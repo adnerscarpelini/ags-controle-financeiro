@@ -125,7 +125,26 @@ public sealed class MobileLayoutTests
         var layout = context.Render<MainLayout>(parameters => parameters.Add(x => x.Body, (RenderFragment)(builder => builder.AddContent(0, "conteúdo"))));
 
         Assert.Empty(layout.FindAll("[data-new-entry-fab]"));
+        Assert.Empty(layout.FindAll("[data-bottom-nav]"));
         await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task ThePhoneShowsTheAndroidBottomBarWithTheFourMainDestinationsAndHighlightsTheActiveRoute()
+    {
+        await using var context = new BunitContext().UseAppUi().UseDefaultPreferences();
+        context.JSInterop.Setup<bool>("agsViewport.watch", _ => true).SetResult(true);
+        context.Services.GetRequiredService<NavigationManager>().NavigateTo("http://localhost/cartoes");
+
+        var layout = context.Render<MainLayout>(parameters => parameters.Add(x => x.Body, (RenderFragment)(builder => builder.AddContent(0, "conteúdo"))));
+
+        layout.WaitForAssertion(() =>
+        {
+            var links = layout.FindAll("[data-bottom-nav] a.bottom-nav-link").ToList();
+            Assert.Equal(["Início", "Lançamentos", "Cartões", "Planejamento"], links.Select(x => x.TextContent.Trim()));
+            var active = Assert.Single(links, x => x.ClassList.Contains("active"));
+            Assert.Equal("cartoes", active.GetAttribute("href"));
+        });
     }
 
     [Fact]
