@@ -8,7 +8,7 @@ aplicação no celular como um app: ícone na tela inicial e tela cheia, sem a b
 | Peça | Arquivo | Função |
 | --- | --- | --- |
 | Manifesto | `wwwroot/manifest.webmanifest` | Nome, `display: standalone`, `start_url` e escopo `/`, `background_color` = token `Background` (`#100F15`), `theme_color` = token `AccentSolid` (`#6847EC`), ícones 192, 512 e maskable 512. |
-| Ícones | `wwwroot/img/icon-*.png`, `apple-touch-icon.png` | Gerados do logo do projeto sobre o fundo `Background`; o maskable usa margem para a área segura. |
+| Ícones | `wwwroot/img/icon-*.png`, `apple-touch-icon.png` | Gerados do logo do projeto (`icon-192` e `icon-512` em *squircle* com fundo transparente, `apple-touch-icon` opaco em roxo para o recorte do iOS e `icon-maskable-512` sobre `Background` com margem para a área segura). |
 | Service worker | `wwwroot/sw.js` | Mínimo: só trata navegações e, se o servidor não responde, mostra a página offline. Não guarda nem serve dados; páginas, circuito e recursos vão sempre ao servidor. |
 | Página offline | `wwwroot/offline.html` | "Não encontrei o servidor", com o motivo provável e botão pílula Material Design 3 para tentar de novo. Usa `tokens.css`, guardado no cache só para isso. |
 | Registro | `wwwroot/js/pwa.js`, tags em `App.razor` | Registra o service worker em contexto seguro; `manifest`, `apple-touch-icon` e `viewport-fit=cover` no `<head>`. |

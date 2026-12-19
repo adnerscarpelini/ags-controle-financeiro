@@ -100,9 +100,7 @@ Tokens de camadas de estado (`--color-fill`, `--color-fill-strong`, `--color-acc
 
 ## Logo
 
-O arquivo `logo.png` na raiz do repositório (1254 × 1254 px, fundo transparente) é a imagem oficial do projeto, recolorida para o roxo na [#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154): aparece no README e é a base do favicon e dos ícones do PWA, gerados a partir dele nos tamanhos necessários.
-
-O favicon já está entregue; os ícones/manifesto instaláveis dependem da #38.
+O arquivo `logo.png` na raiz do repositório (2048 × 2048 px, fundo transparente externo ao ícone arredondado) é a imagem oficial do projeto: aparece no README e é a base do favicon e dos ícones do PWA, gerados a partir dele nos tamanhos necessários.
 
 ## Cadastros visuais implementados
 
