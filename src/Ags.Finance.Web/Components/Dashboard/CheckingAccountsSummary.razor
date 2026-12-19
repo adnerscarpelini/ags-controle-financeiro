@@ -6,31 +6,42 @@
 @inject IEntryCatalog Entries
 @inject TimeProvider Clock
 
-<section class="panel panel-highlight summary-panel" aria-labelledby="checking-accounts-title">
-    <h2 id="checking-accounts-title"><span class="heading-icon heading-icon-accent" aria-hidden="true"><MudIcon Icon="@Icons.Material.Outlined.AccountBalance" /></span>Saldo nas contas correntes <HelpTip Text="Saldo atual das contas correntes ativas. Poupança e investimentos ficam de fora." /></h2>
-    @if (_rows is { } rows)
-    {
-        <strong class="numeric summary-hero @ValueColor.Balance(Sum(rows))" data-current-total>@Sum(rows)</strong>
-        @if (rows.Count == 0)
+<section class="panel summary-panel balance-summary" aria-labelledby="checking-accounts-title">
+    <div class="summary-overview balance-overview">
+        <h2 id="checking-accounts-title"><MudIcon Icon="@Icons.Material.Outlined.AccountBalance" aria-hidden="true" />Saldo nas contas correntes <HelpTip Text="Saldo atual das contas correntes ativas. Poupança e investimentos ficam de fora." /></h2>
+        @if (_rows is { } accounts)
         {
-            <p>Nenhuma conta corrente cadastrada.</p>
+            <strong class="numeric summary-hero @ValueColor.Balance(Sum(accounts))" data-current-total>@Sum(accounts)</strong>
         }
         else
         {
-            <ul class="summary-list" aria-label="Saldo de cada conta corrente">
-                @foreach (var row in rows)
-                {
-                    <li class="summary-item" data-checking-account="@row.Account.Name">
-                        <div class="summary-head">
-                            @if (row.Bank is not null) { <BankLogo Bank="row.Bank" /> }
-                            <div class="summary-title"><span class="summary-name">@row.Account.Name</span></div>
-                            <span class="numeric summary-value @ValueColor.Balance(row.Current)" data-current-balance>@row.Current</span>
-                        </div>
-                    </li>
-                }
-            </ul>
+            <LoadingState Message="Carregando saldos…" />
         }
-        <a class="summary-link" href="contas">Ver todas as contas</a>
+    </div>
+    @if (_rows is { } rows)
+    {
+        <div class="summary-body">
+            @if (rows.Count == 0)
+            {
+                <p>Nenhuma conta corrente cadastrada.</p>
+            }
+            else
+            {
+                <ul class="summary-list" aria-label="Saldo de cada conta corrente">
+                    @foreach (var row in rows)
+                    {
+                        <li class="summary-item" data-checking-account="@row.Account.Name">
+                            <div class="summary-head">
+                                @if (row.Bank is not null) { <BankLogo Bank="row.Bank" /> }
+                                <div class="summary-title"><span class="summary-name">@row.Account.Name</span></div>
+                                <span class="numeric summary-value @ValueColor.Balance(row.Current)" data-current-balance>@row.Current</span>
+                            </div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+        <a class="summary-link" href="contas">Ver todas as contas <MudIcon Icon="@Icons.Material.Outlined.ArrowForward" aria-hidden="true" /></a>
     }
 </section>
 

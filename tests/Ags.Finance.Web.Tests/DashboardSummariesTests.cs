@@ -120,7 +120,7 @@ public sealed class DashboardSummariesTests
         var section = ui.Context.Render<CardInvoicesSummary>();
 
         section.WaitForAssertion(() => Assert.Equal("R$ 1.500,00", section.Find("[data-invoice-remaining]").TextContent));
-        Assert.Contains("value-negative", section.Find("[data-invoice-remaining]").ClassList);
+        Assert.Contains("value-neutral", section.Find("[data-invoice-remaining]").ClassList);
         Assert.Equal("R$ 2.000,00", section.Find("[data-invoice-total]").TextContent);
         Assert.Equal("R$ 500,00", section.Find("[data-invoice-deductions]").TextContent);
         Assert.Equal("R$ 1.500,00", section.Find("[data-invoices-total]").TextContent);

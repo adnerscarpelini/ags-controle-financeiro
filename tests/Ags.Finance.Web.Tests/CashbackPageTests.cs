@@ -153,11 +153,11 @@ public sealed class CashbackPageTests
         page.WaitForAssertion(() => Assert.Equal("A receber", page.Find("[data-cashback-status]").TextContent));
         Assert.Contains("R$ 1,20", Stat(page, "cashback-to-receive"), StringComparison.Ordinal);
 
-        _ = page.Find("[data-receive-cashback]").ClickAsync(new MouseEventArgs());
+        await page.InvokeAsync(() => page.Find("[data-receive-cashback]").ClickAsync(new MouseEventArgs()));
         ui.Dialogs.WaitForElement("#cashback-received");
         ui.Dialogs.WaitForAssertion(() => Assert.Equal(ui.Account.ToString(), ui.Dialogs.Find("#cashback-account").GetAttribute("value")));
-        ui.Dialogs.Find("#cashback-received").Input("1.10");
-        await ui.Dialogs.Find("[data-confirm-ok]").ClickAsync(new MouseEventArgs());
+        await ui.Dialogs.InvokeAsync(() => ui.Dialogs.Find("#cashback-received").Input("1.10"));
+        await ui.Dialogs.InvokeAsync(() => ui.Dialogs.Find("[data-confirm-ok]").ClickAsync(new MouseEventArgs()));
 
         page.WaitForAssertion(() => Assert.Equal("Recebido", page.Find("[data-cashback-status]").TextContent));
         Assert.Contains("R$ 1,10", page.Find("[data-cashback-row-received]").TextContent, StringComparison.Ordinal);
@@ -165,9 +165,10 @@ public sealed class CashbackPageTests
         var income = Assert.Single(await ui.Entries.GetAsync(), x => x.Kind == CategoryKind.Income);
         Assert.Equal(new Money(1.10m), income.Amount);
 
-        _ = page.Find("[data-undo-cashback]").ClickAsync(new MouseEventArgs());
+        var undo = page.InvokeAsync(() => page.Find("[data-undo-cashback]").ClickAsync(new MouseEventArgs()));
         ui.Dialogs.WaitForAssertion(() => Assert.NotEmpty(ui.Dialogs.FindAll("[data-confirm-ok]")));
-        await ui.Dialogs.Find("[data-confirm-ok]").ClickAsync(new MouseEventArgs());
+        await ui.Dialogs.InvokeAsync(() => ui.Dialogs.Find("[data-confirm-ok]").ClickAsync(new MouseEventArgs()));
+        await undo;
 
         page.WaitForAssertion(() => Assert.Equal("A receber", page.Find("[data-cashback-status]").TextContent));
         Assert.DoesNotContain(await ui.Entries.GetAsync(), x => x.Kind == CategoryKind.Income);

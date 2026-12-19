@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="logo.png" alt="Logo do ags-controle-financeiro: carteira roxa com cartão, moedas e gráfico em alta" width="160">
+  <img src="logo.png" alt="Logo do AGS Finanças: letra A roxa estilizada com gráfico de barras" width="160">
 </p>
 
 <h1 align="center">ags-controle-financeiro</h1>

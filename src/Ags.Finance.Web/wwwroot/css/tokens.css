@@ -9,34 +9,46 @@
 :root {
     color-scheme: dark;
 
-    /* Paleta tonal Google Material Design 3: light-dark(claro, escuro), semente roxa (#171). */
-    --color-background: light-dark(#FCF8FF, #100F15);
-    --color-sidebar: light-dark(#F8F5FC, #15141C);
-    --color-card: light-dark(#FFFFFF, #191821);
-    --color-surface: light-dark(#F5F2FA, #1E1C27);
-    --color-surface-raised: light-dark(#F3F0F8, #23212D);
-    --color-border: light-dark(#E3DFEC, #2C2938);
-    --color-border-strong: light-dark(#79747E, #8E8A99);
-    --color-text-primary: light-dark(#1C1B20, #E6E1EC);
-    --color-text-secondary: light-dark(#49454F, #ACA7B8);
-    /* Primary M3: texto/ícone em --color-accent e botão Filled em --color-accent-solid com texto branco. */
-    --color-accent: light-dark(#6242E8, #CFBCFF);
-    --color-accent-hover: light-dark(#5232D6, #DECFFF);
-    --color-accent-solid: light-dark(#6242E8, #6847EC);
-    --color-accent-solid-hover: light-dark(#5232D6, #5D3CE0);
+    /* Material 3: superfícies neutras, em ordem crescente de elevação tonal. */
+    --color-surface-lowest: light-dark(#FFFFFF, #0A0A0D);
+    --color-background: light-dark(#FCF8FF, #0E0E11);
+    --color-sidebar: light-dark(#F8F5FC, #15151A);
+    --color-card: light-dark(#FFFFFF, #1C1B22);
+    --color-surface: light-dark(#F5F2FA, #222128);
+    --color-surface-raised: light-dark(#F3F0F8, #28272F);
+    --color-surface-variant: var(--color-surface-raised);
+    --color-border: light-dark(#E3DFEC, #34333D);
+    --color-border-strong: light-dark(#79747E, #8F8C9A);
+    --color-text-primary: light-dark(#1C1B20, #EAE8EF);
+    --color-text-secondary: light-dark(#49454F, #B7B3C1);
+    /* Primary: ações, foco e seleção. A variante sólida preserva contraste com texto branco. */
+    --color-accent: light-dark(#6242E8, #CBB2FF);
+    --color-on-primary: light-dark(#FFFFFF, #2D174E);
+    --color-accent-hover: light-dark(#5232D6, #E0CCFF);
+    --color-accent-solid: light-dark(#6242E8, #7748DF);
+    --color-accent-solid-hover: light-dark(#5232D6, #8051EA);
     --color-on-accent: #FFFFFF;
-    /* Containers tonais e superfície inversa do Material Design 3 (#171). */
-    --color-primary-container: light-dark(#EDE6FF, #2A2048);
-    --color-on-primary-container: light-dark(#20005F, #EADDFF);
-    --color-secondary-container: light-dark(#E8DEF8, #3B3548);
-    --color-on-secondary-container: light-dark(#1D192B, #E8DEF8);
-    --color-inverse-surface: light-dark(#313036, #E6E1EC);
+    --color-primary-container: light-dark(#EDE6FF, #35264E);
+    --color-on-primary-container: light-dark(#20005F, #F0E5FF);
+    --color-secondary: light-dark(#62516F, #C5B5D5);
+    --color-on-secondary: light-dark(#FFFFFF, #30253C);
+    --color-secondary-container: light-dark(#E8DEF8, #34274D);
+    --color-on-secondary-container: light-dark(#1D192B, #EADFFF);
+    --color-tertiary: light-dark(#435F77, #ABC8DC);
+    --color-on-tertiary: light-dark(#FFFFFF, #183447);
+    --color-tertiary-container: light-dark(#D5E6F4, #253C4D);
+    --color-on-tertiary-container: light-dark(#183447, #D5E6F4);
+    --color-inverse-surface: light-dark(#313036, #EAE8EF);
     --color-inverse-on-surface: light-dark(#F4EFF7, #1C1B20);
-    --color-income: light-dark(#0E6E3A, #5EE09B);
-    --color-expense: light-dark(#B3261E, #FF897D);
-    --color-warning: light-dark(#7A4F00, #F7BE52);
+    /* Feedback financeiro: o vermelho representa risco, erro ou atraso. */
+    --color-income: light-dark(#0E6E3A, #91D5A7);
+    --color-expense: light-dark(#B3261E, #F2A8A3);
+    --color-error: var(--color-expense);
+    --color-error-container: light-dark(#FCE3E0, #49292B);
+    --color-on-error-container: light-dark(#791E1C, #FBDAD6);
+    --color-warning: light-dark(#7A4F00, #E8C477);
     /* Azul das notificações de dica (issue 165): informação, sem urgência. */
-    --color-info: light-dark(#175CD3, #82B8FF);
+    --color-info: light-dark(#175CD3, #A4C7FF);
 
     /* Cores de banco: somente em texto, em peso normal */
     --color-bank-itau: light-dark(#9A3412, #FB923C);
@@ -108,15 +120,18 @@
     --color-cat-pine: light-dark(#1E7A6D, #5BA298);
 
     /* Camadas de estado M3 (state layers: 8% hover, 12% foco/pressão) e versões suaves de estado */
-    --color-fill: light-dark(rgb(28 27 32 / 0.05), rgb(230 225 236 / 0.06));
-    --color-fill-strong: light-dark(rgb(28 27 32 / 0.09), rgb(230 225 236 / 0.11));
-    --color-accent-soft: light-dark(rgb(98 66 232 / 0.11), rgb(207 188 255 / 0.16));
-    --color-income-soft: light-dark(rgb(14 110 58 / 0.11), rgb(94 224 155 / 0.14));
-    --color-expense-soft: light-dark(rgb(179 38 30 / 0.10), rgb(255 137 125 / 0.15));
-    --color-warning-soft: light-dark(rgb(122 79 0 / 0.12), rgb(247 190 82 / 0.15));
-    --color-info-soft: light-dark(rgb(23 92 211 / 0.10), rgb(130 184 255 / 0.15));
-    --color-glow: light-dark(rgb(98 66 232 / 0.08), rgb(207 188 255 / 0.14));
-    --color-segment-on: light-dark(#E8DEF8, #3B3548);
+    --color-fill: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+    --color-fill-strong: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+    --color-accent-soft: color-mix(in srgb, var(--color-accent) 12%, transparent);
+    --color-income-soft: color-mix(in srgb, var(--color-income) 12%, transparent);
+    --color-expense-soft: color-mix(in srgb, var(--color-error) 12%, transparent);
+    --color-warning-soft: color-mix(in srgb, var(--color-warning) 12%, transparent);
+    --color-info-soft: color-mix(in srgb, var(--color-info) 12%, transparent);
+    --color-glow: var(--color-accent-soft);
+    --color-segment-on: var(--color-secondary-container);
+    --color-disabled-content: color-mix(in srgb, var(--color-text-primary) 38%, transparent);
+    --color-disabled-container: color-mix(in srgb, var(--color-text-primary) 12%, transparent);
+    --color-scrollbar: light-dark(#918C9B, #666370);
     --color-knob: #FFFFFF;
     --color-crop-mask: rgb(0 0 0 / 0.5);
 
@@ -124,7 +139,7 @@
     --color-scrim: light-dark(rgb(16 15 21 / 0.36), rgb(0 0 0 / 0.62));
 
     /* Elevação neutra Material Design 3 (Elevation 1 e Elevation 3), sem sombras neon */
-    --shadow-card: 0 1px 2px light-dark(rgb(20 16 40 / 0.06), rgb(0 0 0 / 0.30)), 0 1px 3px 1px light-dark(rgb(20 16 40 / 0.04), rgb(0 0 0 / 0.18));
+    --shadow-card: none;
     --shadow-elev-1: 0 1px 2px light-dark(rgb(20 16 40 / 0.12), rgb(0 0 0 / 0.36)), 0 1px 3px 1px light-dark(rgb(20 16 40 / 0.08), rgb(0 0 0 / 0.24));
     --shadow-raised: 0 1px 3px light-dark(rgb(20 16 40 / 0.12), rgb(0 0 0 / 0.44)), 0 6px 16px 4px light-dark(rgb(20 16 40 / 0.12), rgb(0 0 0 / 0.46));
     --shadow-segment: 0 1px 2px light-dark(rgb(20 16 40 / 0.10), rgb(0 0 0 / 0.32));
@@ -133,7 +148,7 @@
     /* Escala de formas Google Material Design 3 (Shape Scale) e espaçamento */
     --radius-pill: 9999px;
     --radius-chip: 8px;
-    --radius-small: 12px;
+    --radius-small: 8px;
     --radius-fab: 16px;
     --radius-menu: 16px;
     --radius: 20px;
@@ -150,13 +165,27 @@
 
     /* Tipografia Google Material Design 3 (Roboto Flex local) */
     --font-sans: "Roboto Flex", Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --type-display: 36px;
+    --type-headline: 28px;
+    --type-title-large: 22px;
+    --type-title: 16px;
+    --type-body: 14px;
+    --type-label: 12px;
+    --type-value: 26px;
+    --weight-medium: 500;
+    --weight-emphasis: 600;
+    --motion-fast: 120ms;
+    --motion-standard: 180ms;
+    --motion-easing: cubic-bezier(.2, 0, 0, 1);
 
     /* Layout Material Design 3 */
     --sidebar-width: 256px;
     --rail-width: 80px;
     --bottom-nav-height: 80px;
-    --control-height: 38px;
-    --touch-target: 44px;
+    --control-height: 40px;
+    --field-height: 48px;
+    --touch-target: 48px;
+    --nav-item-height: 40px;
 }
 
 :root[data-theme="dark"] {

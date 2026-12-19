@@ -5,16 +5,16 @@ Origem: [#5](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/5
 ## Comportamento
 
 - No computador (`>= 768 px`), o menu lateral segue o padrão **Material Design 3**: funciona como *Navigation Drawer* (256 px aberto, itens em pílula `9999px` com indicador ativo em `SecondaryContainer` e `+ Novo` como *Extended FAB* `16px`) e recolhe para *Navigation Rail* (80 px recolhido, pílula ativa `56 × 32 px` no ícone e FAB *squircle*), na ordem: Dashboard, Lançamentos, Lançamentos fixos, Contas, Cartões, [Cashback](../invoices/cashback.md) (#153), Planejamento, Relatórios, Reembolsos, Cadastros (Bancos, Categorias, Descrições e Pessoas), Mais opções (Anexos, Arquivos CSV e Backups) e Configurações. O item da tela aberta fica destacado, e o grupo dele aparece aberto.
-- Aberto, o menu mostra ícone e rótulo, com os grupos em árvore. Recolhido, mostra só ícones com tooltip, e os grupos abrem em menu flutuante. A escolha fica guardada neste navegador (`localStorage`), e sem armazenamento vale até recarregar.
+- Aberto, o menu mostra ícone e rótulo, separa os destinos em Finanças e Organização e destaca a tela atual com `SecondaryContainer`. Recolhido, mostra ícones com tooltip, e os grupos abrem em menu flutuante. A escolha fica guardada neste navegador (`localStorage`), e sem armazenamento vale até recarregar.
 - O botão **+ Novo** fica sempre visível e abre as janelas de Despesa, Receita, Despesa cartão e Transferência, sem sair da tela atual (#97). Ctrl+N abre o menu. Ao salvar, `EntryChangeNotifier` avisa a tela aberta, que recarrega sem recarregar a página.
 - No rodapé ficam [Ocultar valores](hide-values.md) (também na barra superior do celular), Recolher menu, **Sobre** e **Sair** (veja [login.md](../identity/login.md)). Sobre ([#128](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/128)) abre uma janela com a versão em execução, o desenvolvedor e a página do projeto no GitHub; a versão vem do assembly, definida na publicação da imagem (`Hosting/AppVersion.cs`). Configurações também traz a troca de senha.
 - A raiz `/` abre a tela inicial das preferências. `/cadastros` redireciona para `/cadastros/categorias`. `/pendentes` abre Lançamentos já filtrada (#98), `/transferencias` leva a Contas (#99), `/faturas` e `/compromissos` levam a Cartões (#100), `/cartoes?abrir=cashback` leva ao painel `/cashback` (#153), e `/cadastros/contas-cartoes` leva a Contas (#101).
 - Abaixo de 768 px a navegação adota o padrão **Android Material Design 3** (#103, #171):
-  - **Top App Bar** fixa com botão da gaveta modal (`☰`), título **AGS Finanças**, ocultar valores e sino de notificações;
+  - **Top App Bar** fixa com botão da gaveta modal (`☰`), símbolo da marca, título **AGS Finanças**, ocultar valores e sino de notificações.
   - **Bottom Navigation Bar** fixa (`80 px`, `MobileBottomNav.razor`) com os 4 destinos principais — **Início** (`/dashboard`), **Lançamentos** (`/lancamentos`), **Cartões** (`/cartoes`) e **Planejamento** (`/planejamento`) — destacando a rota ativa em pílula `64 × 32 px` (`SecondaryContainer`);
-  - **Gaveta modal** acessível pelo botão da barra superior para todos os demais destinos, fechando ao escolher um item ou tocar na película escura;
+  - **Gaveta modal** acessível pelo botão da barra superior para todos os demais destinos, fechando ao escolher um item ou tocar na película escura. Quando fechada, `inert` retira os itens da sequência de foco.
   - **FAB `+ Novo`** em *squircle* (`16 px`) flutuando acima da barra inferior, com folga inferior no conteúdo para não encobrir o final da página;
-  - conteúdo em largura inteira sem rolagem horizontal (`overflow-x: clip`), janelas em tela cheia com as ações no rodapé, tabelas em linhas com rótulos e alvos de toque de pelo menos 44 px.
+  - conteúdo em largura inteira sem rolagem horizontal (`overflow-x: clip`), janelas em tela cheia com as ações no rodapé, tabelas em linhas com rótulos e alvos de toque principais de 48 px.
 - A cultura da aplicação é `pt-BR` em todos os circuitos (`Program.cs`): `R$ 1.234,56` e `dd/MM/yyyy`, independentemente da cultura do sistema ou do navegador.
 - Endereço inexistente responde 404 com a página **Página não encontrada** (`Components/Pages/NotFound.razor`), dentro do layout e com o menu. Sem login, o visitante vai para a tela de login.
 - Nada vem da internet: CSS, JS e ícones do [MudBlazor](../architecture/ui-library.md), fonte **Roboto Flex** e demais recursos são servidos pela própria aplicação.
@@ -26,16 +26,16 @@ Origem: [#5](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/5
 
 | Arquivo | Papel |
 | --- | --- |
-| `wwwroot/css/tokens.css` | Único lugar com cores literais: paleta nos temas escuro e claro (`light-dark()`), cores de banco, película da gaveta, espaçamento, raio e fonte, como variáveis CSS. |
-| `wwwroot/css/app.css` | Estilos de estrutura e de componentes, só com `var(--...)`. Inclui `.numeric` (dígitos tabulares, alinhado à direita), `.income` e `.expense`. |
+| `wwwroot/css/tokens.css` | Fonte de verdade para a paleta nos dois temas (`light-dark()`), papéis semânticos, cores institucionais, estados interativos, tipografia, espaçamento, formas, movimento e dimensões. |
+| `wwwroot/css/app.css` | Estilos de estrutura e componentes baseados nos tokens. Inclui `.numeric`, classes semânticas de `ValueColor`, foco visível, rolagem e movimento reduzido. |
 | `wwwroot/fonts/roboto-flex-latin-variable.woff2` e `roboto-flex-latin-ext-variable.woff2` | Roboto Flex variável (subconjuntos latino e latino estendido), licença SIL OFL 1.1 em `RobotoFlex-LICENSE.txt` ([#171](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/171)). |
-| `wwwroot/img/favicon.png` | Favicon e marca do menu, gerado a partir do `logo.png` da raiz (64 × 64). |
+| `wwwroot/img/favicon.png` | Favicon e símbolo do menu, login e barra superior móvel, gerado a partir do `logo.png` da raiz (64 × 64). |
 | `Components/Layout/MainLayout.razor` | Provedores do MudBlazor e estrutura com barra superior, menu (Drawer/Rail ou gaveta modal), barra inferior mobile, FAB e conteúdo; guarda o estado da gaveta e o tema. |
 | `Components/Layout/MobileBottomNav.razor` | Barra inferior fixa Android Material Design 3 no celular (`Início`, `Lançamentos`, `Cartões` e `Planejamento`, [#171](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/171)). |
 | `Components/Layout/AppTheme.cs` | `MudTheme` Material Design 3 com os mesmos valores de `tokens.css`. |
 | `Components/Layout/ViewportState.cs` e `wwwroot/js/viewport.js` | Informam se a tela está na largura do celular. |
 | `Components/HelpTip.razor` | Ajuda com mouse, teclado e toque. |
-| `Components/Common/EmptyState.razor` e `ConfirmDialog.razor` | Estado vazio e confirmação padrão. |
+| `Components/Common/EmptyState.razor`, `LoadingState.razor` e `ConfirmDialog.razor` | Estado vazio, carregamento e confirmação padrão. |
 | `Components/Layout/NavMenu.razor` | Árvore de seções (rota, rótulo, ícone), grupos abertos conforme a tela atual e modo recolhido. |
 | `Components/Layout/NewEntryMenu.razor` | Botão + Novo. |
 | `Components/Entries/EntryDialog.razor` e `TransferDialog.razor` | Janelas de lançamento e de transferência, abertas por `EntryDialogs`. |

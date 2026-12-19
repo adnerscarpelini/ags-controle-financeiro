@@ -10,7 +10,7 @@
 <MudDialog Class="app-dialog">
     <DialogContent>
         <form id="recurring-series-form" class="entry-column" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-            <MoneyField Id="recurring-series-amount" Label="Valor" @bind-Value="_amount" Class="@(Series.Kind == CategoryKind.Income ? "amount-income" : "amount-expense")" AutoFocus="true" />
+            <MoneyField Id="recurring-series-amount" Label="Valor" @bind-Value="_amount" AutoFocus="true" />
             <div class="field"><label for="recurring-series-day">Dia <HelpTip Text="Em meses mais curtos, o lançamento cai no último dia." /></label><input id="recurring-series-day" class="input" type="number" inputmode="numeric" min="1" max="31" @bind="_day" /></div>
             @if (Series.CardExternalId is null)
             {

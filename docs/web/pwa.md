@@ -7,14 +7,14 @@ aplicação no celular como um app: ícone na tela inicial e tela cheia, sem a b
 
 | Peça | Arquivo | Função |
 | --- | --- | --- |
-| Manifesto | `wwwroot/manifest.webmanifest` | Nome, `display: standalone`, `start_url` e escopo `/`, `background_color` = token `Background` (`#100F15`), `theme_color` = token `AccentSolid` (`#6847EC`), ícones 192, 512 e maskable 512. |
-| Ícones | `wwwroot/img/icon-*.png`, `apple-touch-icon.png` | Gerados do logo do projeto (`icon-192` e `icon-512` em *squircle* com fundo transparente, `apple-touch-icon` opaco em roxo para o recorte do iOS e `icon-maskable-512` sobre `Background` com margem para a área segura). |
+| Manifesto | `wwwroot/manifest.webmanifest` | Nome, `display: standalone`, `start_url` e escopo `/`, `background_color` = token `Background` (`#0E0E11`), `theme_color` = token `AccentSolid` (`#7748DF`), ícones 192, 512 e maskable 512. |
+| Ícones | `wwwroot/img/icon-*.png`, `apple-touch-icon.png` | Gerados do logo A roxo do projeto. Ícones de 192 e 512 px sobre uma base neutra arredondada, Apple Touch opaco de 180 px e maskable de 512 px com superfície escura e margem para a área segura. |
 | Service worker | `wwwroot/sw.js` | Mínimo: só trata navegações e, se o servidor não responde, mostra a página offline. Não guarda nem serve dados; páginas, circuito e recursos vão sempre ao servidor. |
 | Página offline | `wwwroot/offline.html` | "Não encontrei o servidor", com o motivo provável e botão pílula Material Design 3 para tentar de novo. Usa `tokens.css`, guardado no cache só para isso. |
 | Registro | `wwwroot/js/pwa.js`, tags em `App.razor` | Registra o service worker em contexto seguro; `manifest`, `apple-touch-icon` e `viewport-fit=cover` no `<head>`. |
 
 Os arquivos da PWA são estáticos e portanto públicos; **todas as páginas e endpoints de dados continuam exigindo login**
-(`AccessControlTests`, `PwaTests`). Nada é carregado de CDN. As cores do manifesto são as dos tokens escuros Material Design 3, com o roxo `AccentSolid` (`#6847EC`) como cor do tema e `Background` (`#100F15`) como fundo (conferidas em teste; [#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154), [#171](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/171)); a cor da barra do navegador acompanha o tema por `js/theme.js` ([#71](hide-values.md)); o `<head>` não repete cores literais, conforme a regra de tokens.
+(`AccessControlTests`, `PwaTests`). Nada é carregado de CDN. As cores do manifesto são as dos tokens escuros Material Design 3, com o roxo `AccentSolid` (`#7748DF`) como cor do tema e `Background` (`#0E0E11`) como fundo. O service worker atualiza o cache offline dos recursos estáticos com a versão `ags-offline-v3`. A cor da barra do navegador acompanha o tema por `js/theme.js` ([#71](hide-values.md)).
 
 ## Requisito: HTTPS confiado no aparelho
 
@@ -25,7 +25,7 @@ o navegador avisa e o botão de instalar não aparece; o app continua funcionand
 
 ## Uso no celular
 
-Entrada de lançamento, Faturas e Dashboard usam a grade responsiva: campos com alvo de toque de 44 px, texto de
+Entrada de lançamento, Faturas e Dashboard usam a grade responsiva, com campos e ações principais com alvo de toque de 48 px, texto de
 16 px nos controles (o iOS não dá zoom ao focar) e colunas que se empilham no celular, sem rolagem horizontal da página;
 tabelas largas rolam dentro do próprio painel. No app instalado a área segura do aparelho é respeitada.
 

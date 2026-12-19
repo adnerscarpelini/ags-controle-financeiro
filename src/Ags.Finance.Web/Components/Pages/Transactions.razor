@@ -161,7 +161,7 @@
                             <span class="row-note" data-entry-card-meta>@GroupNote(group)</span>
                         </div>
                         <div class="entry-card-side">
-                            <span class="numeric value-amount @ValueColor.Balance(group.Amount)" data-entry-card-amount>@Signed(group.Amount)</span>
+                            <span class="numeric value-amount @ValueColor.Neutral" data-entry-card-amount>@Signed(group.Amount)</span>
                             <RowActions Actions="GroupActions(group)" />
                         </div>
                     </li>
@@ -176,7 +176,7 @@
                             @if (RowNote(entry) is { Length: > 0 } note) { <span class="row-note">@note</span> }
                         </div>
                         <div class="entry-card-side">
-                            <span class="numeric value-amount @ValueColor.Balance(entry.Amount)" data-entry-card-amount>@Signed(entry.Amount)</span>
+                            <span class="numeric value-amount @ValueColor.Neutral" data-entry-card-amount>@Signed(entry.Amount)</span>
                             @if (entry.IsInvoiceAdjustment)
                             {
                                 <HelpTip Text="Ajuste de fatura: corrija por um novo ajuste no detalhe da fatura." />
@@ -234,7 +234,7 @@
                     </MudTd>
                     <MudTd DataLabel="Categoria">Várias</MudTd>
                     <MudTd DataLabel="Conta ou cartão">@group.CardName</MudTd>
-                    <MudTd DataLabel="Valor" Class="@($"numeric value-amount {ValueColor.Balance(group.Amount)}")">@Signed(group.Amount)</MudTd>
+                    <MudTd DataLabel="Valor" Class="@($"numeric value-amount {ValueColor.Neutral}")">@Signed(group.Amount)</MudTd>
                     <MudTd DataLabel="Ações" Class="col-actions"><RowActions Actions="GroupActions(group)" /></MudTd>
                 }
                 else if (row.Entry is { } entry)
@@ -253,7 +253,7 @@
                     </MudTd>
                     <MudTd DataLabel="Categoria">@ClassificationLabel(entry.Classification)</MudTd>
                     <MudTd DataLabel="Conta ou cartão">@SourceName(entry)</MudTd>
-                    <MudTd DataLabel="Valor" Class="@($"numeric value-amount {ValueColor.Balance(entry.Amount)}")">@Signed(entry.Amount)</MudTd>
+                    <MudTd DataLabel="Valor" Class="@($"numeric value-amount {ValueColor.Neutral}")">@Signed(entry.Amount)</MudTd>
                     <MudTd DataLabel="Ações" Class="col-actions">
                         @if (entry.IsInvoiceAdjustment)
                         {

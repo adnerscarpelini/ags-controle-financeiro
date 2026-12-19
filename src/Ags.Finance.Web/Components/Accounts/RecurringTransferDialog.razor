@@ -12,7 +12,7 @@
 <MudDialog Class="app-dialog">
     <DialogContent>
         <form id="recurring-transfer-form" class="entry-column" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-            <MoneyField Id="recurring-transfer-amount" Label="Valor" @bind-Value="_amount" Class="amount-neutral" AutoFocus="true" />
+            <MoneyField Id="recurring-transfer-amount" Label="Valor" @bind-Value="_amount" AutoFocus="true" />
             <div class="field"><label for="recurring-transfer-date">Data</label><input id="recurring-transfer-date" class="input input-date" type="date" @bind="_date" required /></div>
             @if (Confirming)
             {

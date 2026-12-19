@@ -3,25 +3,28 @@ using Ags.Finance.SharedKernel;
 namespace Ags.Finance.Web.Components.Common;
 
 /// <summary>
-/// Cor do texto de um valor em toda a aplicação (#112): despesa em vermelho, receita em verde,
-/// saldo pelo sinal e zero em cor neutra. A cor reforça, mas o sinal de menos continua vindo do próprio valor.
+/// Ênfase semântica dos valores. O sinal e o rótulo identificam a movimentação;
+/// a cor destaca recebimentos, previsões e situações que exigem atenção.
 /// </summary>
 internal static class ValueColor
 {
     public const string Neutral = "value-neutral";
     public const string Positive = "value-positive";
     public const string Negative = "value-negative";
+    public const string Forecast = "value-forecast";
 
-    public static string Expense(Money value) => value.IsZero ? Neutral : Negative;
+    public static string Expense(Money value) => Neutral;
 
     public static string Income(Money value) => value.IsZero ? Neutral : Positive;
 
-    public static string Balance(Money value) => value.IsZero ? Neutral : value.IsNegative ? Negative : Positive;
+    public static string Balance(Money value) => value.IsNegative ? Negative : Neutral;
 
-    /// <summary>Saldo devido, como o restante de uma fatura: a dever em vermelho, crédito em verde.</summary>
-    public static string Owed(Money value) => value.IsZero ? Neutral : value.IsNegative ? Positive : Negative;
+    /// <summary>Obrigações regulares têm valor neutro, e créditos recebem a ênfase positiva.</summary>
+    public static string Owed(Money value) => value.IsNegative ? Positive : Neutral;
 
-    public static string OfKind(Money value, bool isExpense) => isExpense ? Expense(value) : Income(value);
+    public static string Expected(Money value) => value.IsZero ? Neutral : Forecast;
+
+    public static string Overdue(Money value) => value.IsZero ? Neutral : Negative;
 
     public static string Percent(decimal? percent) => percent switch
     {

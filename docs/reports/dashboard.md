@@ -7,15 +7,16 @@ contratos dos módulos; o Dashboard não calcula valores.
 
 ## Faixa Hoje
 
-Não depende de mês: mostra a situação na data de hoje (`TimeProvider`, fuso de negócio), escrita
-abaixo do título ("Sua situação em dd/MM/yyyy").
+Mostra a situação na data de hoje (`TimeProvider`, fuso de negócio), escrita
+junto ao título ("Sua situação em dd/MM/yyyy"). Em telas largas, a coluna da esquerda reúne saldo e agenda de pendências,
+e a coluna da direita reúne as faturas a pagar. As colunas têm alturas independentes e se empilham em telas estreitas.
 
 - **Saldo nas contas correntes** (`CheckingAccountsSummary`): o saldo atual de cada conta
   corrente ativa e o total em destaque, o mesmo saldo atual da tela de Contas
   (`IEntryCatalog.GetBalanceForecastAsync`, só a parte atual). Poupança e investimento não
   aparecem nem entram no total. Não mostra saldo previsto.
 - **Faturas a pagar** (`CardInvoicesSummary`): ver [Faturas a pagar no Dashboard](invoices-dashboard.md) (#144).
-- **Próximos N dias** e **Atrasados**: sem mudança; ver [Pendências do dashboard](pending-agenda.md).
+- **Próximos N dias** e **Atrasados** usam painéis delineados com indicadores lado a lado. Atrasados recebem ênfase de erro quando há pendências. Veja [Pendências do dashboard](pending-agenda.md).
 
 ## Faixa Mês
 
@@ -24,10 +25,9 @@ Tem o seletor de mês, que abre no mês atual e só afeta esta faixa.
 - **Totais do mês** (`MonthTotals`): Receitas e A pagar no mês vêm do
   [orçamento do mês](monthly-summary.md) (#24, pelo mês de referência); Gasto no mês vem do
   [comportamento do mês](monthly-behavior.md) (#117, pela data da despesa). Os cálculos não mudaram.
-- **Despesas por categoria** e **Receitas por origem**: sem mudança, inclusive as colunas de mês
-  anterior, média no ano e diferença; ver [Despesas e receitas por categoria](category-report.md).
-  O usuário avaliou que essas tabelas funcionam bem, por isso as comparações com o passado
-  continuam nelas.
+- **Despesas por categoria** e **Receitas por origem** apresentam gráficos e tabelas com os mesmos valores de mês
+  anterior, média no ano e diferença, com texto neutro nos valores de rotina e ênfase semântica nas diferenças.
+  Veja [Despesas e receitas por categoria](category-report.md).
 
 ## O que saiu do Dashboard
 

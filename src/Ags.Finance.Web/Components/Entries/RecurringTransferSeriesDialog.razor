@@ -10,7 +10,7 @@
 <MudDialog Class="app-dialog">
     <DialogContent>
         <form id="recurring-transfer-series-form" class="entry-column" @onsubmit="SaveAsync" @onsubmit:preventDefault>
-            <MoneyField Id="recurring-transfer-series-amount" Label="Valor" @bind-Value="_amount" Class="amount-neutral" AutoFocus="true" />
+            <MoneyField Id="recurring-transfer-series-amount" Label="Valor" @bind-Value="_amount" AutoFocus="true" />
             <div class="field"><label for="recurring-transfer-series-day">Dia <HelpTip Text="Em meses mais curtos, a transferência cai no último dia." /></label><input id="recurring-transfer-series-day" class="input" type="number" inputmode="numeric" min="1" max="31" @bind="_day" /></div>
             <div class="field">
                 <label for="recurring-transfer-series-source">Conta de origem</label>
