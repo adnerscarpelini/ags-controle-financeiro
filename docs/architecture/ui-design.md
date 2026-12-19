@@ -2,9 +2,9 @@
 
 ## Decisão
 
-Visual moderno e marcante, com **tema escuro como padrão**, fundo grafite com leve tom violeta e um **roxo** como cor de marca, reservado à ação principal, ao foco e à seleção ([#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154)), em Blazor com [MudBlazor](ui-library.md). Todas as cores vêm de tokens declarados como variáveis CSS num único arquivo (`--color-accent`, `--color-background`…). A interface é responsiva e instalável como PWA (#38). O tema pode ser escuro, claro ou automático ([preferências](../preferences/settings.md)).
+Design system oficial **Google Material Design 3** (Material You / Android moderno) com **tema escuro como padrão**, hierarquia por **superfícies tonais** de semente **roxa** — reservada à marca, ação principal, foco, seleção e indicadores ativos — ([#171](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/171)), em Blazor com [MudBlazor](ui-library.md). Todas as cores vêm de tokens declarados como variáveis CSS num único arquivo (`--color-accent`, `--color-background`…). A interface é responsiva, oferece navegação nativa Android M3 no celular e é instalável como PWA (#38). O tema pode ser escuro, claro ou automático ([preferências](../preferences/settings.md)).
 
-**Estado:** layout, tokens e navegação implementados (#5), com a nova interface do lote #95 a #103, a linguagem visual da #112 e a identidade roxa da [#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154); ver [layout-and-navigation.md](../web/layout-and-navigation.md).
+**Estado:** layout, tokens e navegação implementados (#5), com a interface do lote #95 a #103, as evoluções visuais da #112 e da #154 e a migração completa para o Google Material Design 3 na [#171](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/171); ver [layout-and-navigation.md](../web/layout-and-navigation.md).
 
 ## Princípios de todas as telas
 
@@ -20,17 +20,17 @@ Aprovados na [#95](https://github.com/adnerscarpelini/ags-controle-financeiro/is
 
 ## Linguagem visual
 
-Aprovada na [#112](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/112) e renovada na [#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154), que trocou só a aparência: as mesmas telas, cards, tabelas e ações.
+Originalmente definida na [#112](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/112) e recolorida para o roxo na [#154](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/154), a linguagem visual foi migrada na [#171](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/171) para o **Google Material Design 3**, mantendo intactas todas as regras financeiras, telas e fluxos:
 
-- **Cards com profundidade:** seções, totais e entidades em cards com borda fina (`Border`) e brilho interno sutil no escuro (`--shadow-card`). Nunca card dentro de card: dentro de um card, os totais viram caixas internas em `Fill`, e a separação é por espaço e linhas finas.
-- **Um só destaque:** o card de saldo das contas correntes do Dashboard (`panel-highlight`) tem um brilho roxo radial no canto. Nenhum outro elemento usa degradê.
-- **Roxo só onde conta:** ação principal (fundo `AccentSolid`, texto branco), foco, item selecionado, chip ativo, link e ícone do item ativo do menu. Verde fica para as receitas e vermelho para as despesas.
-- **Chips e etiquetas:** abas e filtros são pílulas com borda fina; a ativa ganha `AccentSoft`. Situações (Aberta, Fechada, Paga, Pendente, Atrasado) são etiquetas com bolinha e fundo suave da cor da situação (`tag-open`, `tag-closed`, `tag-paid`, `tag-pending`, `tag-late`).
+- **Hierarquia por superfícies tonais:** a separação entre fundo, navegação, cards, caixas internas e janelas vem dos degraus tonais do M3 (`Surface` → `SurfaceContainerLow` → `SurfaceContainer` → `SurfaceContainerHigh` → `SurfaceContainerHighest`), com sombras neutras M3 (sem sombra neon). Bordas visíveis (`Outline` / `OutlineVariant`) ficam para campos *Outlined*, divisórias sutis e botões com contorno. Nunca card dentro de card: dentro de um card, subcaixas usam `SurfaceContainerHighest` (`--color-surface-raised`).
+- **Um só destaque tonal:** o card de saldo das contas correntes do Dashboard (`panel-highlight`) usa a superfície tonal `PrimaryContainer` com texto em `OnPrimaryContainer` (estilo Google Wallet), sem degradê.
+- **Roxo só onde conta:** a ação principal da tela usa botão preenchido (*Filled*, fundo `AccentSolid`, texto branco). Ações secundárias repetidas em cards ou linhas (como em Cartões e Planejamento) usam botão tonal (`SecondaryContainer`), contorno (*Outlined*), texto (*Text*) ou perigo tonal (*Danger Tonal*), sem competir com a ação principal. Verde fica para receitas e vermelho para despesas.
+- **Botões, ripple e controles M3:** *ripple* nativo do MudBlazor e camadas de estado (*state layers*) reabilitados; botões em pílula (`9999px`), sem caixa alta, com 38 px no computador e 44 px no celular; campos *Outlined* com cantos de 12 px; `MudSwitch` no formato M3 (`48 × 28px`); `MudDialog` com cantos de 28 px no computador e tela cheia no celular; `MudSnackbar` com superfície inversa (`InverseSurface` / `InverseOnSurface`).
+- **Chips e etiquetas:** chips de filtro têm cantos de 8 px e marca de seleção em `SecondaryContainer`. Situações (Aberta, Fechada, Paga, Pendente, Atrasado) são etiquetas com bolinha e fundo suave da cor da situação (`tag-open`, `tag-closed`, `tag-paid`, `tag-pending`, `tag-late`).
 - **Ícones de assunto:** no Dashboard, o título de cada card tem um ícone num quadrado suave (`heading-icon`); as pendências mostram a data num bloco com dia e mês.
 - **Valores:** em toda a aplicação, despesa em vermelho, receita em verde, saldo pelo sinal e zero em cor neutra (`ValueColor`). Saldo restante de fatura fica vermelho e crédito verde; pagamento de fatura e transferência são neutros. Metas de planejamento são orçamento e ficam neutras.
-- **Tipografia:** Geist local (licença OFL), dígitos tabulares, 14 px no corpo, 30 px no título da página, 20 px nas faixas e 34–36 px nos valores de destaque, com espaçamento negativo nos títulos.
-- **Controles:** 36 px no computador e 44 px no celular; campos de 40 px preenchidos sem borda, com anel roxo no foco e vermelho no erro; botão principal com brilho interno e sombra difusa roxa.
-- **Tabelas:** cabeçalho em caixa alta pequena, linhas finas, valores em negrito e ações reveladas ao passar o mouse ou receber foco. Em toque, as ações ficam em menu. A situação aparece num círculo suave da cor dela.
+- **Tipografia:** **Roboto Flex** variável local (licença SIL OFL 1.1), dígitos tabulares (`tabular-nums` / `"tnum"`), 14 px no corpo, títulos e valores de destaque com hierarquia clara.
+- **Tabelas:** cabeçalho em caixa alta pequena, linhas finas (`OutlineVariant`), valores em negrito e ações reveladas ao passar o mouse ou receber foco. Em toque, as ações ficam em menu. A situação aparece num círculo suave da cor dela.
 - **Botões:** sempre à direita, no topo ou no rodapé de telas, janelas e formulários (`page-head-actions`, `form-actions`, `mud-dialog-actions`). Exceções: login, estado vazio centralizado e ações de um card ou linha.
 - **Ajuda:** todas as explicações continuam em `HelpTip`, com o ícone discreto.
 
@@ -56,41 +56,47 @@ Os campos de valor formatam em reais enquanto se digita, com os dígitos entrand
 
 ## Paleta
 
-| Token | Claro | Escuro | Uso |
-| --- | --- | --- | --- |
-| `Background` | `#F7F7FA` | `#0B0B10` | fundo da janela |
-| `Sidebar` | `#FFFFFF` | `#0F0F16` | menu lateral |
-| `Card` | `#FFFFFF` | `#14141C` | cards de seções, totais e entidades |
-| `Surface` | `#FFFFFF` | `#1B1B25` | menus, listas abertas e janelas |
-| `SurfaceRaised` | `#F1F1F6` | `#22222E` | superfície neutra sólida |
-| `Border` | `#ECECF2` | `#24242E` | borda fina de cards, linhas e divisórias |
-| `BorderStrong` | `#D9D9E3` | `#3A3A48` | controles, chips, menus e bordas tracejadas |
-| `TextPrimary` | `#16161E` | `#F3F3F8` | texto principal |
-| `TextSecondary` | `#5D5D70` | `#9C9CB0` | rótulos e texto secundário |
-| `Accent` | `#6544E0` | `#9A8AFF` | link, foco, item selecionado e chip ativo (texto e ícone) |
-| `AccentHover` | `#5534D0` | `#B4A8FF` | hover do link |
-| `AccentSolid` | `#6544E0` | `#7150F2` | fundo do botão principal, chave ligada e dia escolhido, com texto branco (`OnAccent`) |
-| `AccentSolidHover` | `#5534D0` | `#6A47EA` | hover do botão principal |
-| `Income` | `#0A7A4B` | `#3DDC97` | receitas |
-| `Expense` | `#C82A43` | `#FF6B81` | despesas, atraso, excesso e erro |
-| `Warning` | `#8F5E00` | `#F4B740` | pendências, fatura Fechada e alertas |
-| `Info` | `#1A66C8` | `#6CB6FF` | notificações de dica (#165) |
+| Token | Papel M3 | Claro | Escuro | Uso |
+| --- | --- | --- | --- | --- |
+| `Background` | `Surface` | `#FCF8FF` | `#100F15` | fundo da janela |
+| `Sidebar` | `SurfaceContainerLow` | `#F8F5FC` | `#15141C` | Navigation Drawer, Navigation Rail, Top App Bar e Bottom Navigation Bar |
+| `Card` | `SurfaceContainer` | `#FFFFFF` | `#191821` | cards de seções, totais e entidades |
+| `Surface` | `SurfaceContainerHigh` | `#F5F2FA` | `#1E1C27` | `MudDialog`, menus flutuantes e controles abertos de `pickers.js` |
+| `SurfaceRaised` | `SurfaceContainerHighest` | `#F3F0F8` | `#23212D` | subcaixas internas, trilhos e superfície neutra elevada |
+| `Border` | `OutlineVariant` | `#E3DFEC` | `#2C2938` | bordas sutis, linhas de tabela e divisórias |
+| `BorderStrong` | `Outline` | `#79747E` | `#8E8A99` | campos *Outlined*, botões com contorno, chips e bordas tracejadas |
+| `TextPrimary` | `OnSurface` | `#1C1B20` | `#E6E1EC` | texto principal |
+| `TextSecondary` | `OnSurfaceVariant` | `#49454F` | `#ACA7B8` | rótulos e texto secundário |
+| `Accent` | `Primary` | `#6242E8` | `#CFBCFF` | link, foco, texto/ícone de destaque e seleção |
+| `AccentHover` | `Primary` (hover) | `#5232D6` | `#DECFFF` | hover do link |
+| `AccentSolid` | `Primary` (Filled) | `#6242E8` | `#6847EC` | fundo do botão principal (*Filled*), chave ligada e dia escolhido, com texto branco (`OnAccent`) |
+| `AccentSolidHover` | `Primary` (Filled hover) | `#5232D6` | `#5D3CE0` | hover do botão principal |
+| `PrimaryContainer` | `PrimaryContainer` | `#EDE6FF` | `#2A2048` | card de destaque do Dashboard (`panel-highlight`) e FAB tonal |
+| `OnPrimaryContainer` | `OnPrimaryContainer` | `#20005F` | `#EADDFF` | texto e ícone sobre `PrimaryContainer` |
+| `SecondaryContainer` | `SecondaryContainer` | `#E8DEF8` | `#3B3548` | pílula ativa da navegação, chip selecionado e botões tonais |
+| `OnSecondaryContainer` | `OnSecondaryContainer` | `#1D192B` | `#E8DEF8` | texto e ícone sobre `SecondaryContainer` |
+| `InverseSurface` | `InverseSurface` | `#313036` | `#E6E1EC` | fundo de `MudSnackbar` e tooltips inversos |
+| `InverseOnSurface` | `InverseOnSurface` | `#F4EFF7` | `#1C1B20` | texto sobre `InverseSurface` |
+| `Income` | Semântico (receita) | `#0E6E3A` | `#5EE09B` | receitas |
+| `Expense` | `Error` | `#B3261E` | `#FF897D` | despesas, atraso, excesso e erro |
+| `Warning` | Semântico (alerta) | `#7A4F00` | `#F7BE52` | pendências, fatura Fechada e alertas |
+| `Info` | Semântico (dica) | `#175CD3` | `#82B8FF` | notificações de dica (#165) |
 
 Cores de banco, só no texto: Itaú `#FB923C`, Nubank `#A78BFA`, Bradesco `#F87171` (no tema claro: `#9A3412`, `#6D28D9` e `#B91C1C`).
 
-Tokens translúcidos (`--color-fill`, `--color-fill-strong`, `--color-accent-soft`, `--color-income-soft`, `--color-expense-soft`, `--color-warning-soft` e `--color-glow`) cuidam de campos, hover, etiquetas, ícones de situação e do brilho do card de destaque. As sombras ficam em `--shadow-card`, `--shadow-raised` e `--shadow-accent`. Os valores completos estão em `tokens.css`.
+Tokens de camadas de estado (`--color-fill`, `--color-fill-strong`, `--color-accent-soft`, `--color-income-soft`, `--color-expense-soft`, `--color-warning-soft`, `--color-info-soft` e `--color-glow`) cuidam de *hover*, foco, etiquetas e ícones de situação. As sombras neutras M3 ficam em `--shadow-card`, `--shadow-elev-1`, `--shadow-raised` e `--shadow-segment` (com `--shadow-accent` apontando para `--shadow-elev-1`, sem brilho neon). Os valores completos estão em `tokens.css`.
 
 ## Regras
 
-- Fonte Geist servida pela própria aplicação (`wwwroot/fonts`, licença em `Geist-LICENSE.txt`); nada é carregado de CDN.
-- Abaixo de 768 px de largura, o menu lateral vira uma gaveta com a mesma árvore e o conteúdo ocupa a tela inteira, sem rolagem horizontal da página. O **+ Novo** fica sempre acessível, em botão flutuante. Alvos de toque com pelo menos 44 px.
+- Fonte **Roboto Flex** variável servida pela própria aplicação (`wwwroot/fonts/roboto-flex-latin-variable.woff2` e `roboto-flex-latin-ext-variable.woff2`, licença SIL OFL 1.1 em `RobotoFlex-LICENSE.txt`); nada é carregado de CDN.
+- No computador (`>= 768 px`), o menu lateral funciona como *M3 Navigation Drawer* (256 px) e recolhe para *M3 Navigation Rail* (80 px, pílula ativa `56 × 32 px`). Abaixo de 768 px, a aplicação usa navegação **Android Material Design 3**: *Top App Bar* (botão `☰` para a gaveta modal com os demais destinos, título, ocultar valores e notificações), *Bottom Navigation Bar* fixa (`80 px`, com `Início`, `Lançamentos`, `Cartões` e `Planejamento` e pílula ativa `64 × 32 px`) e FAB **+ Novo** em *squircle* (`16 px`) acima da barra inferior, sem rolagem horizontal (`overflow-x: clip`). Alvos de toque com pelo menos 44 px.
 - No celular, janelas de formulário ocupam a tela inteira, com as ações fixas no rodapé (`AppDialogs`). Tabelas viram linhas com rótulos (`AppTables`): o rótulo fica inteiro à esquerda e, na descrição, título e observação ficam empilhados à direita ([#158](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/158)). O ícone de ajuda continua na linha do título da página; em Lançamentos, cada linha mostra descrição, data, situação e valor, com as ações em menu e a ordenação em um seletor. Planejamento e a visão de 19 meses mantêm a primeira coluna fixa, com os meses rolando na horizontal.
 - Gráficos com uma biblioteca web escolhida na issue que os introduz, usando as mesmas cores. Valores com dígitos tabulares e alinhados à direita.
 - Cultura `pt-BR`: `R$ 1.234,56` e `dd/MM/yyyy`.
-- Cantos de 10 em controles, 16 em cards de total e entidades, 18 em cards de seção, 14 em menus abertos e 20 em janelas; espaçamento em múltiplos de 4; sombra forte só em menus e janelas.
+- Escala de formas Material Design 3: pílula (`9999px`) em botões e indicadores ativos de navegação, `8px` em chips de filtro, `12px` em campos *Outlined* e snackbars, `16px` em FAB (*squircle*) e menus/`pickers.js`, `20px` em cards de total, `24px` em cards de seção/entidade e `28px` em janelas (`MudDialog`); espaçamento em múltiplos de 4; elevação neutra M3.
 - Cor nunca é o único sinal: valores negativos também levam o sinal de menos.
 - O tema claro reaproveita os mesmos tokens: cada um é `light-dark(claro, escuro)` e `data-theme` (`dark`, `light` ou `auto`) no `<html>` escolhe o lado (#69). O escuro continua o padrão.
-- Todo texto precisa de contraste mínimo 4,5:1 (WCAG AA) nos dois temas, inclusive o branco do botão principal sobre `AccentSolid`; `UiTokensTests` verifica.
+- Todo texto precisa de contraste mínimo 4,5:1 (WCAG AA) nos dois temas, inclusive o branco do botão principal sobre `AccentSolid` e os pares `OnPrimaryContainer`/`PrimaryContainer` e `OnSecondaryContainer`/`SecondaryContainer`; `UiTokensTests` verifica.
 
 ## Logo
 

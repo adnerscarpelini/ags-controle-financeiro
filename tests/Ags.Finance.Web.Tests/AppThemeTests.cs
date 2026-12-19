@@ -11,13 +11,19 @@ public sealed class AppThemeTests
     public static TheoryData<string, Func<Palette, MudColor>> Tokens => new()
     {
         { "--color-background", palette => palette.Background },
+        { "--color-sidebar", palette => palette.DrawerBackground },
+        { "--color-sidebar", palette => palette.AppbarBackground },
         { "--color-surface", palette => palette.Surface },
         { "--color-surface-raised", palette => palette.BackgroundGray },
         { "--color-border", palette => palette.LinesDefault },
+        { "--color-border-strong", palette => palette.LinesInputs },
         { "--color-text-primary", palette => palette.TextPrimary },
         { "--color-text-secondary", palette => palette.TextSecondary },
         { "--color-accent", palette => palette.Primary },
         { "--color-accent-hover", palette => palette.PrimaryDarken },
+        { "--color-secondary-container", palette => palette.Secondary },
+        { "--color-on-secondary-container", palette => palette.SecondaryContrastText },
+        { "--color-income", palette => palette.Success },
         { "--color-expense", palette => palette.Error },
         { "--color-warning", palette => palette.Warning },
         { "--color-info", palette => palette.Info },
@@ -35,9 +41,9 @@ public sealed class AppThemeTests
     }
 
     [Fact]
-    public void TheThemeUsesTheLocalGeistFont()
+    public void TheThemeUsesTheLocalRobotoFlexFont()
     {
-        Assert.Equal("Geist", AppTheme.Instance.Typography.Default.FontFamily![0]);
+        Assert.Equal("Roboto Flex", AppTheme.Instance.Typography.Default.FontFamily![0]);
     }
 
     private static string Hex(MudColor color) => color.Value[..7];
