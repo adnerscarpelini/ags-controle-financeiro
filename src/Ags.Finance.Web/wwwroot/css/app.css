@@ -830,6 +830,7 @@ input[type="file"]::file-selector-button {
 
 /* Valor em destaque, em cor neutra (M3 Display Small). */
 .money-field .mud-input { color: var(--color-text-primary); font-size: 2rem; font-weight: 500; letter-spacing: -.015em; font-variant-numeric: tabular-nums; }
+.money-field input::placeholder { color: var(--color-text-secondary); opacity: .7; }
 .money-field .mud-input-control-input-container { padding-top: 2px; }
 .money-field .mud-input.mud-input-underline::before, .money-field .mud-input.mud-input-underline::after { display: none; }
 .money-field .mud-input-adornment-text { color: var(--color-text-secondary); font-size: 15px; font-weight: 500; letter-spacing: 0; }
@@ -1603,6 +1604,15 @@ a.summary-name:hover { color: var(--color-accent-hover); }
 .picker-group { flex: none; padding: var(--space-2) var(--space-3) 4px; color: var(--color-text-secondary); font-size: 12px; font-weight: 500; }
 .picker-icon { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .picker-option .picker-icon { color: var(--color-on-secondary-container); }
+.combobox { display: flex; flex-direction: column; gap: 4px; }
+.combobox-control { position: relative; display: flex; align-items: center; }
+.combobox-input { padding-right: 40px; }
+.combobox-clear, .combobox-caret { position: absolute; right: 4px; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-text-secondary); }
+.combobox-clear { cursor: pointer; }
+.combobox-clear:hover { background: var(--color-fill-strong); color: var(--color-text-primary); }
+.combobox-caret { pointer-events: none; }
+.combobox-menu { display: flex; flex-direction: column; max-height: min(260px, 38dvh); padding: 8px; overflow-y: auto; border: 1px solid var(--color-border); border-radius: var(--radius-menu); background: var(--color-surface); box-shadow: var(--shadow-raised); scrollbar-width: thin; }
+.combobox-empty { margin: 0; padding: var(--space-3); color: var(--color-text-secondary); font-size: 13px; text-align: center; }
 .picker-box { width: 276px; padding: 14px; border-radius: var(--radius-menu); }
 .picker-head { display: flex; align-items: center; justify-content: space-between; padding: 0 2px var(--space-2) 6px; font-size: 14px; }
 .picker-head strong { font-weight: 500; }
@@ -1726,6 +1736,8 @@ a.summary-name:hover { color: var(--color-accent-hover); }
     .nav-footer .nav-button { min-height: var(--touch-target); }
     .help-tip-button { width: var(--touch-target); height: var(--touch-target); }
     .picker-option { min-height: var(--touch-target); font-size: 15px; }
+    .combobox-clear { width: var(--touch-target); height: var(--touch-target); right: 0; }
+    .combobox-input { padding-right: var(--touch-target); }
     .picker-cell { height: var(--touch-target); }
     .picker-months .picker-cell { height: var(--touch-target); }
     .picker-move, .picker-link { min-width: var(--touch-target); min-height: var(--touch-target); }

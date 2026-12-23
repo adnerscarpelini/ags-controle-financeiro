@@ -60,16 +60,12 @@
 
                 <div class="field">
                     <label for="entry-subcategory">Categoria e subcategoria <HelpTip Text="Escolha a subcategoria. A categoria acima dela é usada nos totais e no planejamento." /></label>
-                    <select id="entry-subcategory" class="input" @bind="_subcategoryId">
-                        <option value="@Guid.Empty">Selecione</option>
-                        @foreach (var group in SubcategoryGroups)
-                        {
-                            <optgroup label="@group.Key">
-                                @foreach (var item in group) { <option value="@item.ExternalId">@group.Key › @item.Name</option> }
-                            </optgroup>
-                        }
-                    </select>
-                    @if (_loaded && !SubcategoryGroups.Any()) { <p class="form-note" data-no-subcategories>Nenhuma subcategoria disponível. Cadastre uma em Cadastros › Categorias.</p> }
+                    <SubcategoryPicker Id="entry-subcategory"
+                                       @bind-Value="_subcategoryId"
+                                       Items="AvailableSubcategories"
+                                       Categories="_categories"
+                                       Placeholder="Buscar categoria ou subcategoria" />
+                    @if (_loaded && AvailableSubcategories.Count == 0) { <p class="form-note" data-no-subcategories>Nenhuma subcategoria disponível. Cadastre uma em Cadastros › Categorias.</p> }
                 </div>
 
                 @if (ShowCardField)
@@ -297,9 +293,9 @@
         _ => "Editar receita",
     };
 
-    private IEnumerable<IGrouping<string, SubcategoryDetails>> SubcategoryGroups => _subcategories
+    private IReadOnlyList<SubcategoryDetails> AvailableSubcategories => _subcategories
         .Where(x => x.Kind == (IsExpense ? CategoryKind.Expense : CategoryKind.Income))
-        .GroupBy(x => _categories.FirstOrDefault(c => c.ExternalId == x.CategoryExternalId)?.Name ?? x.DisplayName);
+        .ToList();
 
     /// <summary>As faturas Abertas, a protegida mais recente, para mostrar que ela já fechou, e a fatura selecionada.</summary>
     private IEnumerable<SelectableInvoice> VisibleInvoices
