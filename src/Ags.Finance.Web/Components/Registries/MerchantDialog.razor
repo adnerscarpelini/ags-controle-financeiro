@@ -15,15 +15,14 @@
             }
             <div class="field">
                 <label for="merchant-subcategory">Subcategoria padrão (opcional) <HelpTip Text="Sugerida ao escolher esta descrição em um lançamento. Continua editável." /></label>
-                <select id="merchant-subcategory" class="input" @bind="_subcategory">
-                    <option value="@Guid.Empty">Sem padrão</option>
-                    @foreach (var group in _groups)
-                    {
-                        <optgroup label="@SubcategoryLabels.KindPlural(group.Key)" data-kind-group="@group.Key">
-                            @foreach (var item in group) { <option value="@item.ExternalId" data-list-label="@SubcategoryLabels.Path(item)">@SubcategoryLabels.WithKind(item)</option> }
-                        </optgroup>
-                    }
-                </select>
+                <SubcategoryPicker Id="merchant-subcategory"
+                                   @bind-Value="_subcategory"
+                                   Items="_subcategories"
+                                   GroupByKind="true"
+                                   ShowKind="true"
+                                   AllowEmpty="true"
+                                   EmptyLabel="Sem padrão"
+                                   Placeholder="Sem padrão (buscar subcategoria)" />
             </div>
         </form>
         @if (_error is not null) { <p class="form-error" role="alert" data-entry-error>@_error</p> }
@@ -50,7 +49,7 @@
     public EventCallback Saved { get; set; }
 
     private IReadOnlyList<MerchantDetails> _suggestions = [];
-    private IReadOnlyList<IGrouping<CategoryKind, SubcategoryDetails>> _groups = [];
+    private IReadOnlyList<SubcategoryDetails> _subcategories = [];
     private string _name = string.Empty;
     private Guid _subcategory;
     private bool _busy;
@@ -61,7 +60,9 @@
     {
         _name = Merchant?.Name ?? string.Empty;
         _subcategory = Merchant?.DefaultSubcategoryExternalId ?? Guid.Empty;
-        _groups = SubcategoryLabels.GroupByKind((await Classifications.GetSubcategoriesAsync(false)).Where(x => x.IsActive || x.ExternalId == _subcategory));
+        _subcategories = (await Classifications.GetSubcategoriesAsync(false))
+            .Where(x => x.IsActive || x.ExternalId == _subcategory)
+            .ToList();
     }
 
     private async Task SuggestAsync(ChangeEventArgs args)

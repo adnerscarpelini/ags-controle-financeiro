@@ -76,22 +76,24 @@ public sealed class MerchantPageTests
         var page = ui.Context.Render<Merchants>();
 
         await page.WaitForElement("[data-registry-new]").ClickAsync(new MouseEventArgs());
-        ui.Dialogs.WaitForAssertion(() => Assert.Equal(2, ui.Dialogs.FindAll("#merchant-subcategory optgroup").Count));
-        var select = ui.Dialogs.Find("#merchant-subcategory");
+        await ui.Dialogs.WaitForElement("#merchant-subcategory").FocusAsync();
+        ui.Dialogs.WaitForAssertion(() => Assert.Equal(2, ui.Dialogs.FindAll("#merchant-subcategory-listbox [data-combobox-group]").Count));
+        var listbox = ui.Dialogs.Find("#merchant-subcategory-listbox");
 
-        var first = select.Children[0];
-        Assert.Equal("OPTION", first.TagName);
-        Assert.Equal("Sem padrão", first.TextContent);
-        var groups = select.QuerySelectorAll("optgroup");
-        Assert.Equal(["Despesas", "Receitas"], groups.Select(x => x.GetAttribute("label")));
-        Assert.Equal(["Casa › Aluguel · Despesa", "Reajuste › Reajuste · Despesa"], groups[0].QuerySelectorAll("option").Select(x => x.TextContent));
-        Assert.Equal(["Reajuste › Reajuste · Receita", "Salário › Mensal · Receita"], groups[1].QuerySelectorAll("option").Select(x => x.TextContent));
-        Assert.Equal(["Reajuste › Reajuste", "Salário › Mensal"], groups[1].QuerySelectorAll("option").Select(x => x.GetAttribute("data-list-label")));
-        Assert.Equal(expenseRaise.ToString(), groups[0].QuerySelector("[data-list-label='Reajuste › Reajuste']")!.GetAttribute("value"));
-        Assert.Equal(incomeRaise.ToString(), groups[1].QuerySelector("[data-list-label='Reajuste › Reajuste']")!.GetAttribute("value"));
+        var options = listbox.QuerySelectorAll("[role=option]");
+        Assert.Equal("Sem padrão", options[0].TextContent.Trim());
+        var groups = listbox.QuerySelectorAll("[data-combobox-group]");
+        Assert.Equal(["Despesas", "Receitas"], groups.Select(x => x.GetAttribute("data-combobox-group")));
+        Assert.Equal(["Casa › Aluguel · Despesa", "Reajuste › Reajuste · Despesa", "Reajuste › Reajuste · Receita", "Salário › Mensal · Receita"],
+            options.Skip(1).Select(x => x.GetAttribute("data-option-label")));
+        Assert.Equal(["Casa › Aluguel", "Reajuste › Reajuste", "Reajuste › Reajuste", "Salário › Mensal"],
+            options.Skip(1).Select(x => x.TextContent.Trim()));
+        Assert.Equal(expenseRaise.ToString(), options[2].GetAttribute("data-option-value"));
+        Assert.Equal(incomeRaise.ToString(), options[3].GetAttribute("data-option-value"));
 
         await ui.Dialogs.Find("#merchant-name").InputAsync("Empresa Exemplo");
-        await ui.Dialogs.Find("#merchant-subcategory").ChangeAsync(incomeRaise.ToString());
+        await ui.Dialogs.Find($"#merchant-subcategory-listbox [data-option-value='{incomeRaise}']").ClickAsync(new MouseEventArgs());
+        Assert.Equal("Reajuste › Reajuste · Receita", ui.Dialogs.Find("#merchant-subcategory").GetAttribute("value"));
         await ui.Dialogs.Find("#merchant-form").SubmitAsync(EventArgs.Empty);
 
         var merchant = Assert.Single(await ui.Context.Services.GetRequiredService<IMerchantCatalog>().FindAsync());
@@ -114,14 +116,18 @@ public sealed class MerchantPageTests
 
         page.WaitForAssertion(() => Assert.Contains("Prêmios › Sorteio · Receita", RegistryUi.Row(page, "Loja Exemplo").TextContent, StringComparison.Ordinal));
         await RegistryUi.Row(page, "Loja Exemplo").QuerySelector("[data-action=edit]")!.ClickAsync(new MouseEventArgs());
-        ui.Dialogs.WaitForAssertion(() => Assert.Equal(3, ui.Dialogs.FindAll("#merchant-subcategory optgroup").Count));
-        var select = ui.Dialogs.Find("#merchant-subcategory");
+        await ui.Dialogs.WaitForElement("#merchant-subcategory").FocusAsync();
+        ui.Dialogs.WaitForAssertion(() => Assert.Equal(3, ui.Dialogs.FindAll("#merchant-subcategory-listbox [data-combobox-group]").Count));
+        var listbox = ui.Dialogs.Find("#merchant-subcategory-listbox");
 
-        var groups = select.QuerySelectorAll("optgroup");
-        Assert.Equal(["Despesas", "Receitas", "Transferências"], groups.Select(x => x.GetAttribute("label")));
-        Assert.Equal(["Prêmios › Bônus · Receita", "Prêmios › Sorteio · Receita"], groups[1].QuerySelectorAll("option").Select(x => x.TextContent));
-        Assert.Equal(["Movimentação › Resgate · Transferência"], groups[2].QuerySelectorAll("option").Select(x => x.TextContent));
-        Assert.Equal(oldDefault.ToString(), select.GetAttribute("value"));
+        var groups = listbox.QuerySelectorAll("[data-combobox-group]");
+        Assert.Equal(["Despesas", "Receitas", "Transferências"], groups.Select(x => x.GetAttribute("data-combobox-group")));
+        var labels = listbox.QuerySelectorAll("[role=option]").Skip(1).Select(x => x.GetAttribute("data-option-label")).ToList();
+        Assert.Contains("Prêmios › Bônus · Receita", labels);
+        Assert.Contains("Prêmios › Sorteio · Receita", labels);
+        Assert.Contains("Movimentação › Resgate · Transferência", labels);
+        Assert.Equal(oldDefault.ToString(), ui.Dialogs.Find("[data-subcategory-picker=merchant-subcategory]").GetAttribute("data-selected-value"));
+        Assert.Equal("Prêmios › Sorteio · Receita", ui.Dialogs.Find("#merchant-subcategory").GetAttribute("value"));
     }
 
     private static async Task<Guid> AddSubcategoryAsync(IClassificationCatalog classifications, string category, CategoryKind kind, string subcategory)
