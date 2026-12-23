@@ -5,7 +5,6 @@
 
     var MAX_DIGITS = 15;
     var AUTOFOCUS_GUARD_MS = 500;
-    var lastInput = 0;
     var autofocused = null;
     var autofocusedAt = 0;
 
@@ -15,9 +14,10 @@
 
     function format(digits, negative) {
         var trimmed = digits.replace(/^0+/, "").slice(0, MAX_DIGITS);
+        if (trimmed.length === 0) { return ""; }
         var padded = trimmed.padStart(3, "0");
         var whole = padded.slice(0, -2).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-        return (negative && trimmed.length > 0 ? "-" : "") + whole + "," + padded.slice(-2);
+        return (negative ? "-" : "") + whole + "," + padded.slice(-2);
     }
 
     // Um número ímpar de sinais de menos deixa o valor negativo: digitar o sinal de novo volta a positivo.
@@ -44,7 +44,6 @@
     document.addEventListener("input", function (event) {
         var field = moneyField(event.target);
         if (field) {
-            lastInput = Date.now();
             apply(event.target, field);
         }
     }, true);
@@ -88,13 +87,12 @@
         }
     });
 
-    // Ao entrar no campo o valor fica selecionado, e digitar o substitui. O atraso evita que o clique desfaça a seleção.
+    // Ao entrar no campo, o cursor vai para o fim sem selecionar o texto (no celular, select() abre alças de seleção).
     document.addEventListener("focusin", function (event) {
         var input = event.target;
         if (!moneyField(input) || input.disabled) { return; }
         setTimeout(function () {
-            // Quem já está digitando não perde o valor: o próximo dígito substituiria a seleção.
-            if (document.activeElement === input && Date.now() - lastInput > 1000) { input.select(); }
+            if (document.activeElement === input) { input.setSelectionRange(input.value.length, input.value.length); }
         }, 0);
     });
 })();
