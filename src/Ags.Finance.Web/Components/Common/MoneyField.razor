@@ -4,14 +4,14 @@
 <div class="money-field @Class" data-money-allow-negative="@(Min < 0)" data-money-autofocus="@AutoFocus">
     <label for="@Id">@Label</label>
     <MudTextField @ref="_field" T="string" InputId="@Id" Value="_text" ValueChanged="TextChangedAsync" Immediate="true" InputMode="DecimalMode" Variant="Variant.Text"
-                  Adornment="Adornment.Start" AdornmentText="R$" AutoFocus="AutoFocus" Disabled="Disabled" />
+                  Placeholder="0,00" Adornment="Adornment.Start" AdornmentText="R$" AutoFocus="AutoFocus" Disabled="Disabled" />
 </div>
 
 @code {
     private const InputMode DecimalMode = InputMode.@decimal;
     private static readonly CultureInfo s_culture = CultureInfo.GetCultureInfo("pt-BR");
     private MudTextField<string>? _field;
-    private string _text = Format(0);
+    private string _text = string.Empty;
     private decimal _shown;
 
     [Parameter, EditorRequired]
@@ -62,7 +62,7 @@
         await ValueChanged.InvokeAsync(_shown);
     }
 
-    private static string Format(decimal value) => value.ToString("N2", s_culture);
+    private static string Format(decimal value) => value == 0 ? string.Empty : value.ToString("N2", s_culture);
 
     private static decimal Parse(string text) => decimal.TryParse(text, NumberStyles.Number, s_culture, out var value) ? value : 0;
 }

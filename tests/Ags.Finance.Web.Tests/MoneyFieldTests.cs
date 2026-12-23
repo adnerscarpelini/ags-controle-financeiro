@@ -37,6 +37,24 @@ public sealed class MoneyFieldTests
     }
 
     [Fact]
+    public async Task AZeroValueStartsEmptyWithPlaceholderAndClearsBackToEmptyWhenReset()
+    {
+        var (context, field, _) = await RenderAsync();
+        await using (context)
+        {
+            var input = field.Find("#amount");
+            Assert.Equal("0,00", input.GetAttribute("placeholder"));
+            Assert.Equal(string.Empty, input.GetAttribute("value") ?? string.Empty);
+
+            field.Render(parameters => parameters.Add(x => x.Value, 89.90m));
+            Assert.Equal("89,90", field.Find("#amount").GetAttribute("value"));
+
+            field.Render(parameters => parameters.Add(x => x.Value, 0m));
+            Assert.Equal(string.Empty, field.Find("#amount").GetAttribute("value") ?? string.Empty);
+        }
+    }
+
+    [Fact]
     public async Task TheSavedValueIsShownFormatted()
     {
         var (context, field, _) = await RenderAsync(1234.5m);
