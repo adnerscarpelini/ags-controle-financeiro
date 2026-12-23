@@ -18,11 +18,12 @@ da #50 rejeita integralmente uma mesclagem que alcance compras em fatura protegi
 
 `/cadastros/descricoes` abre na tabela, com busca pelo nome. A janela de criar e editar mostra as descrições parecidas já cadastradas. **Mesclar com outra** abre uma janela própria, que explica o efeito e pede a descrição a manter.
 
-## Tipo da subcategoria padrão (#160)
+## Tipo e busca da subcategoria padrão (#160, #178)
 
-Como despesas e receitas podem ter subcategorias de mesmo nome, a descrição mostra o tipo da subcategoria padrão ([#160](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/160)):
+Como despesas e receitas podem ter subcategorias de mesmo nome, a descrição mostra o tipo da subcategoria padrão ([#160](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/160)) e permite buscá-la diretamente no campo ([#178](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/178)):
 
-- Na janela Nova/Editar descrição, a lista **Subcategoria padrão** tem `Sem padrão` no topo, fora dos grupos, e as subcategorias nos grupos `Despesas`, `Receitas` e `Transferências`, nessa ordem. Só aparecem grupos com itens, cada um em ordem alfabética. Na lista aberta, o item mostra só `Categoria › Subcategoria`, porque o título do grupo já indica o tipo.
+- Na janela Nova/Editar descrição (`Components/Registries/MerchantDialog.razor`), o campo **Subcategoria padrão (opcional)** usa o combobox filtrável `Components/Common/SubcategoryPicker.razor`. Ele filtra por categoria, subcategoria ou tipo ignorando acentos e caixa em `pt-BR`, com suporte a teclado (`↑`/`↓`, `Enter`, `Esc`) e botão para limpar a seleção.
+- A opção `Sem padrão` fica no topo, fora dos grupos (aparece com o campo sem filtro ou quando o texto digitado corresponde a ela), e as subcategorias ficam nos grupos `Despesas`, `Receitas` e `Transferências`, nessa ordem. Só aparecem grupos com itens, cada um em ordem alfabética. Na lista aberta, o item mostra só `Categoria › Subcategoria`, porque o título do grupo já indica o tipo.
 - Com a lista fechada, o campo mostra `Categoria › Subcategoria · Despesa` (ou `· Receita`, `· Transferência`). A coluna Subcategoria padrão da tabela em `/cadastros/descricoes` usa o mesmo texto.
 - Um padrão desativado continua listado no grupo do seu tipo e selecionado.
 
