@@ -498,4 +498,16 @@
     document.addEventListener("pointerout", function (e) {
         if (e.target instanceof Element && e.target.closest("[data-tip]")) { hideTip(); }
     }, true);
+
+    // Impede submit do formulário no Enter e pulo de cursor nas setas enquanto o combobox de subcategoria está aberto.
+    document.addEventListener("keydown", function (e) {
+        var target = e.target;
+        if (!(target instanceof HTMLInputElement) || target.getAttribute("role") !== "combobox" || !target.closest("[data-subcategory-picker]")) { return; }
+        var expanded = target.getAttribute("aria-expanded") === "true";
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault();
+        } else if (expanded && (e.key === "Enter" || e.key === "Escape")) {
+            e.preventDefault();
+        }
+    });
 })();

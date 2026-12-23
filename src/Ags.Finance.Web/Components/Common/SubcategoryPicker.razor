@@ -1,0 +1,356 @@
+@* Combobox filtrável para escolha de subcategoria cadastrada, com busca sem acentos (pt-BR) e padrão ARIA 1.2 (issues 177 e 178). *@
+@using System.Globalization
+@using Ags.Finance.Modules.Transactions.Contracts
+
+<div class="combobox" data-subcategory-picker="@Id" data-selected-value="@Value">
+    <div class="combobox-control">
+        <input @ref="_input"
+               id="@Id"
+               class="input combobox-input"
+               type="text"
+               role="combobox"
+               aria-autocomplete="list"
+               aria-expanded="@(_open ? "true" : "false")"
+               aria-controls="@ListboxId"
+               aria-activedescendant="@ActiveOptionId"
+               placeholder="@Placeholder"
+               value="@_query"
+               autocomplete="off"
+               disabled="@Disabled"
+               @onfocus="Open"
+               @oninput="QueryChangedAsync"
+               @onkeydown="KeyDownAsync"
+               @onkeydown:stopPropagation="@_open"
+               @onblur="Blur" />
+        @if (!Disabled && (_query.Length > 0 || Value != Guid.Empty))
+        {
+            <button type="button"
+                    class="combobox-clear"
+                    aria-label="Limpar seleção"
+                    data-combobox-clear
+                    tabindex="-1"
+                    @onmousedown:preventDefault
+                    @onclick="ClearAsync">
+                <MudIcon Icon="@Icons.Material.Outlined.Close" Size="Size.Small" aria-hidden="true" />
+            </button>
+        }
+        else
+        {
+            <span class="combobox-caret" aria-hidden="true">
+                <MudIcon Icon="@(_open ? Icons.Material.Outlined.ExpandLess : Icons.Material.Outlined.ExpandMore)" Size="Size.Small" />
+            </span>
+        }
+    </div>
+
+    @if (_open)
+    {
+        var groups = FilteredGroups();
+        var flat = FlattenOptions(groups);
+        <div id="@ListboxId" class="combobox-menu" role="listbox" @onmousedown:preventDefault>
+            @if (ShowEmptyOption())
+            {
+                var emptyIndex = 0;
+                <button type="button"
+                        id="@OptionId(Guid.Empty)"
+                        class="picker-option @(emptyIndex == _activeIndex ? "is-active" : null)"
+                        role="option"
+                        aria-selected="@(Value == Guid.Empty ? "true" : "false")"
+                        data-option-value="@Guid.Empty"
+                        tabindex="-1"
+                        @onclick="() => SelectAsync(Guid.Empty)">
+                    <span class="picker-option-text">@EmptyLabel</span>
+                </button>
+            }
+
+            @if (groups.Count == 0 && !ShowEmptyOption())
+            {
+                <p class="combobox-empty" role="status" data-combobox-empty>Nenhuma subcategoria encontrada</p>
+            }
+            else
+            {
+                var optionIndex = ShowEmptyOption() ? 1 : 0;
+                @foreach (var group in groups)
+                {
+                    <div class="picker-group" role="presentation" data-combobox-group="@group.Label">@group.Label</div>
+                    @foreach (var item in group.Items)
+                    {
+                        var current = optionIndex++;
+                        var selected = item.ExternalId == Value;
+                        <button type="button"
+                                id="@OptionId(item.ExternalId)"
+                                class="picker-option @(current == _activeIndex ? "is-active" : null)"
+                                role="option"
+                                aria-selected="@(selected ? "true" : "false")"
+                                data-option-value="@item.ExternalId"
+                                data-option-label="@DisplayText(item)"
+                                tabindex="-1"
+                                @onclick="() => SelectAsync(item.ExternalId)">
+                            <span class="picker-option-text">@OptionText(item)</span>
+                            @if (selected)
+                            {
+                                <MudIcon Icon="@Icons.Material.Outlined.Check" Size="Size.Small" Class="picker-icon" aria-hidden="true" />
+                            }
+                        </button>
+                    }
+                }
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo s_culture = CultureInfo.GetCultureInfo("pt-BR");
+    private static readonly CompareInfo s_compare = s_culture.CompareInfo;
+    private static readonly StringComparer s_comparer = StringComparer.Create(s_culture, ignoreCase: true);
+
+    private ElementReference _input;
+    private bool _open;
+    private bool _filtering;
+    private int _activeIndex = -1;
+    private string _query = string.Empty;
+    private Guid _syncedValue;
+    private Guid _lastValidId;
+
+    [Parameter, EditorRequired]
+    public string Id { get; set; } = string.Empty;
+
+    [Parameter]
+    public Guid Value { get; set; }
+
+    [Parameter]
+    public EventCallback<Guid> ValueChanged { get; set; }
+
+    [Parameter]
+    public IReadOnlyList<SubcategoryDetails> Items { get; set; } = [];
+
+    [Parameter]
+    public IReadOnlyList<CategoryDetails> Categories { get; set; } = [];
+
+    [Parameter]
+    public bool GroupByKind { get; set; }
+
+    [Parameter]
+    public bool ShowKind { get; set; }
+
+    [Parameter]
+    public bool AllowEmpty { get; set; }
+
+    [Parameter]
+    public string EmptyLabel { get; set; } = "Sem padrão";
+
+    [Parameter]
+    public string Placeholder { get; set; } = "Buscar categoria ou subcategoria";
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    private string ListboxId => $"{Id}-listbox";
+
+    private string? ActiveOptionId
+    {
+        get
+        {
+            if (!_open || _activeIndex < 0) { return null; }
+            var flat = FlattenOptions(FilteredGroups());
+            return _activeIndex < flat.Count ? OptionId(flat[_activeIndex]) : null;
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        var expected = SelectedText(Value);
+        if (Value != _syncedValue || (!_filtering && Value != Guid.Empty && !string.Equals(_query, expected, StringComparison.Ordinal)))
+        {
+            _syncedValue = Value;
+            _lastValidId = Value;
+            _query = expected;
+        }
+    }
+
+    private void Open()
+    {
+        if (Disabled) { return; }
+        _open = true;
+        _filtering = false;
+        _activeIndex = -1;
+    }
+
+    private async Task QueryChangedAsync(ChangeEventArgs args)
+    {
+        _query = args.Value?.ToString() ?? string.Empty;
+        _open = true;
+        _filtering = true;
+        var flat = FlattenOptions(FilteredGroups());
+        _activeIndex = flat.Count > 0 ? 0 : -1;
+
+        if (string.IsNullOrWhiteSpace(_query))
+        {
+            _lastValidId = Guid.Empty;
+            _syncedValue = Guid.Empty;
+            if (Value != Guid.Empty)
+            {
+                await ValueChanged.InvokeAsync(Guid.Empty);
+            }
+        }
+    }
+
+    private async Task KeyDownAsync(KeyboardEventArgs args)
+    {
+        if (Disabled) { return; }
+
+        if (args.Key is "ArrowDown" or "ArrowUp")
+        {
+            _open = true;
+            var flat = FlattenOptions(FilteredGroups());
+            if (flat.Count == 0) { _activeIndex = -1; return; }
+            _activeIndex = args.Key == "ArrowDown"
+                ? (_activeIndex + 1) % flat.Count
+                : (_activeIndex <= 0 ? flat.Count - 1 : _activeIndex - 1);
+            return;
+        }
+
+        if (args.Key == "Enter" && _open)
+        {
+            var flat = FlattenOptions(FilteredGroups());
+            if (flat.Count > 0)
+            {
+                var chosen = _activeIndex >= 0 && _activeIndex < flat.Count ? flat[_activeIndex] : flat[0];
+                await SelectAsync(chosen);
+            }
+
+            return;
+        }
+
+        if (args.Key == "Escape" && _open)
+        {
+            _open = false;
+            _filtering = false;
+            _activeIndex = -1;
+            _query = SelectedText(_lastValidId);
+        }
+    }
+
+    private void Blur()
+    {
+        _open = false;
+        _filtering = false;
+        _activeIndex = -1;
+        _query = SelectedText(_lastValidId);
+    }
+
+    private async Task ClearAsync()
+    {
+        _syncedValue = Guid.Empty;
+        _lastValidId = Guid.Empty;
+        _query = string.Empty;
+        _filtering = true;
+        _activeIndex = -1;
+        _open = true;
+        if (Value != Guid.Empty)
+        {
+            await ValueChanged.InvokeAsync(Guid.Empty);
+        }
+
+        await _input.FocusAsync();
+    }
+
+    private async Task SelectAsync(Guid id)
+    {
+        _open = false;
+        _filtering = false;
+        _activeIndex = -1;
+        _syncedValue = id;
+        _lastValidId = id;
+        _query = SelectedText(id);
+        await ValueChanged.InvokeAsync(id);
+    }
+
+    private string OptionId(Guid id) => $"{Id}-option-{id:N}";
+
+    private string DisplayText(SubcategoryDetails item) => ShowKind ? SubcategoryLabels.WithKind(item) : SubcategoryLabels.Path(item);
+
+    private static string OptionText(SubcategoryDetails item) => SubcategoryLabels.Path(item);
+
+    private string SelectedText(Guid id)
+    {
+        if (id == Guid.Empty) { return string.Empty; }
+        var item = Items.FirstOrDefault(x => x.ExternalId == id);
+        return item is null ? string.Empty : DisplayText(item);
+    }
+
+    private bool ShowEmptyOption()
+    {
+        if (!AllowEmpty) { return false; }
+        if (!_filtering || string.IsNullOrWhiteSpace(_query)) { return true; }
+        return MatchesQuery(EmptyLabel);
+    }
+
+    private List<OptionGroup> FilteredGroups()
+    {
+        IEnumerable<SubcategoryDetails> filtered = _filtering && !string.IsNullOrWhiteSpace(_query)
+            ? Items.Where(MatchesItem)
+            : Items;
+
+        if (GroupByKind)
+        {
+            return SubcategoryLabels.GroupByKind(filtered)
+                .Select(g => new OptionGroup(SubcategoryLabels.KindPlural(g.Key), g.ToList()))
+                .ToList();
+        }
+
+        return filtered
+            .OrderBy(CategoryName, s_comparer)
+            .ThenBy(SubcategoryLabels.Path, s_comparer)
+            .GroupBy(CategoryName)
+            .Select(g => new OptionGroup(g.Key, g.ToList()))
+            .ToList();
+    }
+
+    private List<Guid> FlattenOptions(List<OptionGroup> groups)
+    {
+        var list = new List<Guid>();
+        if (ShowEmptyOption()) { list.Add(Guid.Empty); }
+        foreach (var group in groups)
+        {
+            foreach (var item in group.Items)
+            {
+                list.Add(item.ExternalId);
+            }
+        }
+
+        return list;
+    }
+
+    private string CategoryName(SubcategoryDetails item)
+    {
+        var fromCatalog = Categories.FirstOrDefault(c => c.ExternalId == item.CategoryExternalId)?.Name;
+        if (fromCatalog is not null) { return fromCatalog; }
+        var path = SubcategoryLabels.Path(item);
+        var separator = path.IndexOf(" › ", StringComparison.Ordinal);
+        return separator > 0 ? path[..separator] : path;
+    }
+
+    private bool MatchesItem(SubcategoryDetails item)
+    {
+        var target = ShowKind
+            ? $"{SubcategoryLabels.KindPlural(item.Kind)} {SubcategoryLabels.WithKind(item)}"
+            : $"{CategoryName(item)} {SubcategoryLabels.Path(item)}";
+        return MatchesQuery(target);
+    }
+
+    private bool MatchesQuery(string target)
+    {
+        var terms = _query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var term in terms)
+        {
+            if (s_compare.IndexOf(target, term, CompareOptions.IgnoreCase | CompareOptions.IgnoreNonSpace) < 0)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private sealed record OptionGroup(string Label, IReadOnlyList<SubcategoryDetails> Items);
+}

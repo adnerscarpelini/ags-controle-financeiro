@@ -40,7 +40,8 @@ Origem: [#5](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/5
 | `Components/Layout/NewEntryMenu.razor` | Botão + Novo. |
 | `Components/Entries/EntryDialog.razor` e `TransferDialog.razor` | Janelas de lançamento e de transferência, abertas por `EntryDialogs`. |
 | `Components/Common/AppDialogs.cs` | Opções únicas das janelas de formulário. |
-| `Components/Common/MoneyField.razor` | Campo de valor em pt-BR, com teclado numérico. |
+| `Components/Common/MoneyField.razor` | Campo de valor em pt-BR com placeholder `0,00`, cursor no fim sem seleção ao focar e teclado numérico no celular ([#176](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/176)). |
+| `Components/Common/SubcategoryPicker.razor` | Combobox filtrável de subcategorias (busca sem acentos em pt-BR, navegação por teclado e botão limpar), usado em lançamentos e descrições ([#177](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/177), [#178](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/178)). |
 | `Components/Common/MonthPicker.razor`, `StatCard.razor` e `RowActions.razor` | Seletor de mês, card de total e ações por linha. |
 | `Components/PageHeader.razor` | Título da página (`<PageTitle>` e `<h1>`), usado por todas as seções. |
 | `Components/Cards/*.razor`, `CreditCardView.razor` e `Pages/InvoiceDetail.razor` | Carteira, janelas de cartão e de fatura e detalhe da fatura. |

@@ -25,11 +25,28 @@ public sealed class EntryDialogTests
         Assert.Contains("Nova despesa", ui.Dialogs.Find(".dialog-title h2").TextContent, StringComparison.Ordinal);
         Assert.True(ui.Dialogs.FindComponent<MoneyField>().Instance.AutoFocus);
         Assert.Equal("decimal", ui.Dialogs.Find("#entry-amount").GetAttribute("inputmode"));
-        var select = ui.Dialogs.Find("#entry-subcategory");
-        Assert.Contains("Mercado › Feira", select.TextContent, StringComparison.Ordinal);
-        Assert.Equal("Mercado", select.QuerySelector("optgroup")?.GetAttribute("label"));
-        Assert.DoesNotContain("Salário", select.TextContent, StringComparison.Ordinal);
+        var input = ui.Dialogs.Find("#entry-subcategory");
+        await input.FocusAsync();
+        var listbox = ui.Dialogs.Find("#entry-subcategory-listbox");
+        Assert.Contains("Mercado › Feira", listbox.TextContent, StringComparison.Ordinal);
+        Assert.Equal("Mercado", listbox.QuerySelector("[data-combobox-group]")?.GetAttribute("data-combobox-group"));
+        Assert.DoesNotContain("Salário", listbox.TextContent, StringComparison.Ordinal);
         Assert.Contains("Categoria e subcategoria", ui.Dialogs.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EscapeOnOpenSubcategoryPickerClosesOnlyTheDropdownAndKeepsTheDialogOpen()
+    {
+        await using var ui = await EntryUi.CreateAsync();
+        await ui.OpenNewAsync(EntryDialogType.Expense);
+
+        await ui.Dialogs.Find("#entry-subcategory").FocusAsync();
+        Assert.NotEmpty(ui.Dialogs.FindAll("#entry-subcategory-listbox"));
+
+        await ui.Dialogs.Find("#entry-subcategory").KeyDownAsync(new KeyboardEventArgs { Key = "Escape" });
+
+        Assert.Empty(ui.Dialogs.FindAll("#entry-subcategory-listbox"));
+        Assert.NotEmpty(ui.Dialogs.FindAll("#entry-form"));
     }
 
     [Fact]
@@ -40,8 +57,10 @@ public sealed class EntryDialogTests
         await ui.OpenNewAsync(EntryDialogType.Income);
 
         Assert.Equal("Nova receita", ui.Dialogs.Find(".dialog-title h2").TextContent);
-        Assert.Contains("Renda › Salário", ui.Dialogs.Find("#entry-subcategory").TextContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("Feira", ui.Dialogs.Find("#entry-subcategory").TextContent, StringComparison.Ordinal);
+        await ui.Dialogs.Find("#entry-subcategory").FocusAsync();
+        var listbox = ui.Dialogs.Find("#entry-subcategory-listbox");
+        Assert.Contains("Renda › Salário", listbox.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Feira", listbox.TextContent, StringComparison.Ordinal);
         Assert.Contains("Recebido", ui.Dialogs.Find("label[for=entry-paid]").TextContent, StringComparison.Ordinal);
         Assert.Empty(ui.Dialogs.FindAll("#entry-reimbursement-person"));
         ui.SetAmount("3000");
@@ -71,7 +90,8 @@ public sealed class EntryDialogTests
         Assert.Equal("Cadastre a nova descrição para continuar.", ui.Dialogs.Find("[data-entry-missing]").TextContent);
 
         await ui.SetMerchantAsync();
-        Assert.Equal(ui.ExpenseSubcategory.ToString(), ui.Dialogs.Find("#entry-subcategory").GetAttribute("value"));
+        Assert.Equal(ui.ExpenseSubcategory.ToString(), ui.Dialogs.Find("[data-subcategory-picker=entry-subcategory]").GetAttribute("data-selected-value"));
+        Assert.Equal("Mercado › Feira", ui.Dialogs.Find("#entry-subcategory").GetAttribute("value"));
         Assert.Equal("Escolha a conta.", ui.Dialogs.Find("[data-entry-missing]").TextContent);
 
         await ui.Dialogs.Find("#entry-account").ChangeAsync(ui.Account.ToString());
@@ -138,7 +158,8 @@ public sealed class EntryDialogTests
         Assert.Single(await ui.Entries.GetAsync());
         ui.Dialogs.WaitForAssertion(() => Assert.Contains("Lançamento salvo", ui.Dialogs.Find("[data-entry-success]").TextContent, StringComparison.Ordinal));
         Assert.Equal(string.Empty, ui.Dialogs.Find("#entry-merchant").GetAttribute("value"));
-        Assert.Equal(Guid.Empty.ToString(), ui.Dialogs.Find("#entry-subcategory").GetAttribute("value"));
+        Assert.Equal(Guid.Empty.ToString(), ui.Dialogs.Find("[data-subcategory-picker=entry-subcategory]").GetAttribute("data-selected-value"));
+        Assert.Equal(string.Empty, ui.Dialogs.Find("#entry-subcategory").GetAttribute("value"));
         Assert.Equal(string.Empty, ui.Dialogs.Find("#entry-details").GetAttribute("value") ?? string.Empty);
         Assert.Equal("2026-10-05", ui.Dialogs.Find("#entry-date").GetAttribute("value"));
         Assert.True(ui.Dialogs.Find("#entry-paid").HasAttribute("checked"));
