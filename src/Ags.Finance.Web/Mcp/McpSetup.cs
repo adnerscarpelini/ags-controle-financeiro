@@ -9,6 +9,8 @@ internal static class McpSetup
         var options = McpOptions.FromConfiguration(configuration);
         services.AddSingleton(options);
         services.AddScoped<McpAdminSessionValidator>();
+        services.AddSingleton<McpToolCatalog>();
+        services.AddSingleton<McpToolDispatcher>();
         services.AddHttpContextAccessor();
 
         services.AddMcpServer(serverOptions =>
@@ -22,6 +24,16 @@ internal static class McpSetup
             .WithHttpTransport(transport =>
             {
                 transport.Stateless = true;
+            })
+            .WithListToolsHandler((context, ct) =>
+            {
+                var dispatcher = context.Services!.GetRequiredService<McpToolDispatcher>();
+                return dispatcher.ListToolsAsync(ct);
+            })
+            .WithCallToolHandler((context, ct) =>
+            {
+                var dispatcher = context.Services!.GetRequiredService<McpToolDispatcher>();
+                return dispatcher.CallToolAsync(context.Params, ct);
             });
 
         return services;
