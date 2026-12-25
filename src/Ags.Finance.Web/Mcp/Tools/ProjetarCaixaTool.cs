@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using Ags.Finance.Modules.Accounts.Contracts;
 using Ags.Finance.Modules.Identity.Contracts;
 using Ags.Finance.Modules.Invoices.Contracts;
