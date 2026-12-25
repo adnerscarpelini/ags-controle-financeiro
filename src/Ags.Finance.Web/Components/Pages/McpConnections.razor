@@ -1,0 +1,181 @@
+@page "/configuracoes/mcp"
+@using Ags.Finance.Modules.Identity.Contracts
+@using Ags.Finance.Web.Mcp
+@using Microsoft.JSInterop
+@inject IMcpSettings McpSettingsService
+@inject McpOptions McpOptions
+@inject McpAdminSessionValidator SessionValidator
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+@inject IJSRuntime JS
+
+<PageHeader Title="Conexões MCP" />
+
+<section class="panel" aria-labelledby="mcp-status-title">
+    <div class="page-head">
+        <div>
+            <h2 id="mcp-status-title">Serviço MCP (somente leitura)</h2>
+            <p class="muted">
+                Permite que agentes autorizados consultem dados financeiros pela rede privada, sem acesso ao banco nem alteração de registros.
+            </p>
+        </div>
+        <MudChip T="string"
+                 Color="@(_settings?.IsEnabled == true ? Color.Success : Color.Default)"
+                 Variant="Variant.Filled"
+                 data-testid="mcp-status-chip">
+            @(_settings?.IsEnabled == true ? "Ativado" : "Desativado")
+        </MudChip>
+    </div>
+
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Class="mb-4" data-testid="mcp-error">@_error</MudAlert>
+    }
+
+    @if (_info is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-4" data-testid="mcp-info">@_info</MudAlert>
+    }
+
+    <div class="mb-4">
+        @if (McpOptions.CanonicalEndpointUrl is { } endpointUrl)
+        {
+            <div class="field">
+                <label for="mcp-endpoint-url">Endereço HTTPS do endpoint MCP</label>
+                <div class="d-flex gap-2 align-center flex-wrap">
+                    <input id="mcp-endpoint-url"
+                           class="input"
+                           style="flex: 1; min-width: 220px;"
+                           value="@endpointUrl"
+                           readonly
+                           data-testid="mcp-endpoint-url" />
+                    <MudButton Variant="Variant.Outlined"
+                               Color="Color.Primary"
+                               StartIcon="@Icons.Material.Filled.ContentCopy"
+                               OnClick="CopyEndpointAsync"
+                               data-testid="mcp-copy-url">
+                        Copiar endereço
+                    </MudButton>
+                </div>
+            </div>
+        }
+        else
+        {
+            <MudAlert Severity="Severity.Warning" data-testid="mcp-missing-url">
+                Configure um endereço HTTPS privado canônico em <code>Mcp:CanonicalBaseUrl</code> (ou variável <code>Mcp__CanonicalBaseUrl</code>) antes de ativar as Conexões MCP.
+            </MudAlert>
+        }
+    </div>
+
+    <div class="d-flex align-center justify-space-between flex-wrap gap-3">
+        <MudSwitch T="bool"
+                   Value="@(_settings?.IsEnabled == true)"
+                   ValueChanged="OnToggleChangedAsync"
+                   Color="Color.Primary"
+                   Disabled="@(_busy || (!_isEnabled && McpOptions.CanonicalEndpointUrl is null))"
+                   Label="@(_isEnabled ? "Conexões MCP ativadas" : "Conexões MCP desativadas")"
+                   data-testid="mcp-global-toggle" />
+
+        <div class="form-actions">
+            <MudButton Variant="Variant.Text" Href="/configuracoes">Voltar às Configurações</MudButton>
+        </div>
+    </div>
+</section>
+
+<section class="panel" aria-labelledby="mcp-connections-title">
+    <h2 id="mcp-connections-title">Autorizações</h2>
+    <p class="muted" data-testid="mcp-empty-state">
+        @(_isEnabled
+            ? "Nenhuma conexão MCP ativa no momento. Emita uma autorização individual para cada cliente."
+            : "O serviço MCP está desativado. Ative o serviço acima para emitir autorizações individuais.")
+    </p>
+</section>
+
+@code {
+    private McpSettingsDto? _settings;
+    private bool _busy;
+    private string? _error;
+    private string? _info;
+
+    private bool _isEnabled => _settings?.IsEnabled == true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        _settings = await McpSettingsService.GetAsync();
+    }
+
+    private async Task CopyEndpointAsync()
+    {
+        if (McpOptions.CanonicalEndpointUrl is null)
+        {
+            return;
+        }
+
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", McpOptions.CanonicalEndpointUrl);
+        Snackbar.Add("Endereço MCP copiado.", Severity.Success);
+    }
+
+    private async Task OnToggleChangedAsync(bool nextValue)
+    {
+        if (_busy)
+        {
+            return;
+        }
+
+        _error = null;
+        _info = null;
+
+        if (!await SessionValidator.IsOwnerSessionValidAsync())
+        {
+            _error = "Sua sessão expirou ou não tem permissão administrativa. Faça login novamente.";
+            await ReloadAsync();
+            return;
+        }
+
+        if (nextValue && McpOptions.CanonicalEndpointUrl is null)
+        {
+            _error = "Configure um endereço HTTPS canônico válido em Mcp:CanonicalBaseUrl antes de ativar.";
+            await ReloadAsync();
+            return;
+        }
+
+        if (!nextValue)
+        {
+            var confirmed = await DialogService.ShowMessageBoxAsync(
+                "Desativar Conexões MCP?",
+                "Desativar o serviço invalida imediatamente todas as credenciais MCP existentes. Ao reativar no futuro, será necessário criar novas autorizações.",
+                yesText: "Desativar e invalidar credenciais",
+                cancelText: "Cancelar");
+
+            if (confirmed != true)
+            {
+                await ReloadAsync();
+                return;
+            }
+        }
+
+        _busy = true;
+        try
+        {
+            var previousEnabled = _isEnabled;
+            _settings = await McpSettingsService.SetEnabledAsync(nextValue);
+            if (!nextValue && previousEnabled)
+            {
+                _info = "Conexões MCP desativadas. Todas as credenciais anteriores foram invalidadas.";
+            }
+            else if (nextValue)
+            {
+                _info = "Conexões MCP ativadas. Credenciais anteriores a um desligamento continuam inválidas; emita uma nova autorização para conectar.";
+            }
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+}

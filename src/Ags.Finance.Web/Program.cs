@@ -21,6 +21,7 @@ using Ags.Finance.Web.Components.Entries;
 using Ags.Finance.Web.Components.Layout;
 using Ags.Finance.Web.Csv;
 using Ags.Finance.Web.Hosting;
+using Ags.Finance.Web.Mcp;
 using Ags.Finance.Web.Persistence;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Diagnostics;
@@ -122,6 +123,8 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddSessionAuthentication();
+builder.Services.AddSingleton(McpOptions.FromConfiguration(builder.Configuration));
+builder.Services.AddScoped<McpAdminSessionValidator>();
 builder.Services.AddBackup(builder.Configuration, connectionString, dataDirectory);
 
 await using var app = builder.Build();
