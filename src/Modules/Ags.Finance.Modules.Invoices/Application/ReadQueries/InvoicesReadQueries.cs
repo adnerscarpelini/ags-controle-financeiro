@@ -107,7 +107,7 @@ internal sealed class InvoicesReadQueries(
             .ToList();
 
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        _ = await preferences.GetAsync(cancellationToken);
+        var sumUpfront = (await preferences.GetAsync(cancellationToken)).RecurringInvoices == RecurringInvoiceMode.SumUpfront;
 
         var summaries = new List<ReadOnlyInvoiceSummary>(allKeys.Count);
         foreach (var key in allKeys)
@@ -145,8 +145,9 @@ internal sealed class InvoicesReadQueries(
                 .Where(p => p.Kind == Contracts.InvoicePaymentKind.Cashback)
                 .Sum(p => p.Amount.Amount);
 
-            var remaining = launchedAmount - paymentsTotal - discountsTotal - cashbackAppliedTotal;
-            var projectedRemaining = projectedTotal - paymentsTotal - discountsTotal - cashbackAppliedTotal;
+            var deductions = paymentsTotal + discountsTotal + cashbackAppliedTotal;
+            var remaining = (sumUpfront ? projectedTotal : launchedAmount) - deductions;
+            var projectedRemaining = projectedTotal - deductions;
 
             var rawExpectedCashback = Math.Max(
                 0m,

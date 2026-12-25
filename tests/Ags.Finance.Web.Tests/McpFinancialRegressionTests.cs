@@ -2,6 +2,7 @@ using System.Text.Json;
 using Ags.Finance.Modules.Accounts.Contracts;
 using Ags.Finance.Modules.Identity.Contracts;
 using Ags.Finance.Modules.Invoices.Contracts;
+using Ags.Finance.Modules.Preferences.Contracts;
 using Ags.Finance.Modules.Transactions.Contracts;
 using Ags.Finance.SharedKernel;
 using Ags.Finance.Tests.Support;
@@ -65,6 +66,37 @@ public sealed class McpFinancialRegressionTests : IDisposable
         Assert.Equal(McpInputValidator.FormatMonth(closed.AddMonths(1)), target.GetProperty("suggestedReferenceMonth").GetString());
     }
 
+    [Theory]
+    [InlineData(RecurringInvoiceMode.SumOnDate, 0)]
+    [InlineData(RecurringInvoiceMode.SumUpfront, 6000)]
+    public async Task ForecastAffectsCurrentCardDebtAccordingToPreferences(RecurringInvoiceMode mode, int expectedCents)
+    {
+        await _factory.CreateUserAsync();
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var data = await CreateDataAsync(services);
+        var cardId = await CreateCardAsync(services, data.AccountId);
+        var future = _today.AddDays(1);
+        var recurring = await data.Entries.CreateRecurringAsync(new CreateRecurringEntryRequest(
+            new CreateEntryRequest(future, data.MerchantId, data.SubcategoryId, data.AccountId, new Money(60m), CardExternalId: cardId)));
+        Assert.True(recurring.Succeeded, recurring.Error);
+        var prefs = services.GetRequiredService<IPreferences>();
+        var saved = await prefs.SaveAsync((await prefs.GetAsync()) with { RecurringInvoices = mode });
+        Assert.True(saved.Succeeded);
+
+        var reference = await services.GetRequiredService<IReferenceMonthCalculator>().CalculateAsync(future, cardId);
+        var month = McpInputValidator.FormatMonth(reference.Month!.Value);
+        var invoices = await QueryAsync("faturas", new { fromMonth = month, toMonth = month, cardId });
+        var invoice = invoices.GetProperty("invoices")[0];
+        Assert.Equal(0, invoice.GetProperty("launchedTotalCents").GetInt32());
+        Assert.Equal(6000, invoice.GetProperty("forecastTotalCents").GetInt32());
+        Assert.Equal(expectedCents, invoice.GetProperty("remainingBalanceCents").GetInt32());
+        Assert.Equal(6000, invoice.GetProperty("projectedRemainingBalanceCents").GetInt32());
+
+        var limits = await QueryAsync("limites_cartao", new { cardId });
+        Assert.Equal(expectedCents, limits.GetProperty("cards")[0].GetProperty("usedCents").GetInt32());
+    }
+
     private static async Task<Guid> CreateCardAsync(IServiceProvider services, Guid accountId)
     {
         var accounts = services.GetRequiredService<IAccountCatalog>();
@@ -84,6 +116,7 @@ public sealed class McpFinancialRegressionTests : IDisposable
         {
             "totais_por_categoria" => new TotaisPorCategoriaTool(readOnly, options, TimeProvider.System),
             "faturas" => new FaturasTool(readOnly, options, TimeProvider.System),
+            "limites_cartao" => new LimitesCartaoTool(readOnly, options, TimeProvider.System),
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
         };
         var connection = new McpAuthenticatedConnection(

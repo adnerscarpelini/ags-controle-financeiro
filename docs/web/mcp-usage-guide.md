@@ -42,6 +42,8 @@ Se uma reserva já está separada em outra conta fora do saldo consultado, mante
 ### 3. Comparação de antecipação de fatura (`projetar_caixa`)
 Compare duas chamadas transitórias: uma com `invoicePrepaymentCents = 0` e outra com `invoicePrepaymentCents = 50000` e `invoicePrepaymentDueDate = "2026-06-05"`. A antecipação reduz o caixa hoje em R$ 500,00 e abate R$ 500,00 no vencimento, mantendo a curva igual após a quitação.
 
+Em `faturas`, a compra hipotética aponta para a primeira fatura aberta a partir do ciclo da compra. O cálculo respeita o dia de fechamento, o fechamento antecipado e a reabertura. O saldo atual e o limite usado seguem a preferência de somar recorrências antecipadamente ou na data. O saldo projetado inclui cada previsão uma única vez.
+
 ### 4. Comparação de cashback por banco (`comparar_cashback`)
 ```json
 {
