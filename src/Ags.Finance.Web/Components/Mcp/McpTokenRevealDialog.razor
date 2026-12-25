@@ -1,0 +1,62 @@
+@using Microsoft.JSInterop
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Credencial gerada (exibida uma única vez)</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudAlert Severity="Severity.Warning" Class="mb-3">
+            Copie e guarde esta credencial agora em um cofre de senhas ou variável de ambiente segura do cliente.
+            Ela não será exibida novamente após fechar esta janela.
+        </MudAlert>
+
+        <div class="field mb-3">
+            <label for="mcp-generated-token">Credencial Bearer de <strong>@ConnectionName</strong></label>
+            <div class="d-flex gap-2 align-center flex-wrap">
+                <input id="mcp-generated-token"
+                       class="input"
+                       style="flex: 1; font-family: monospace;"
+                       value="@PlainToken"
+                       readonly
+                       data-testid="mcp-reveal-token" />
+                <MudButton Variant="Variant.Filled"
+                           Color="Color.Primary"
+                           StartIcon="@Icons.Material.Filled.ContentCopy"
+                           OnClick="CopyAsync"
+                           data-testid="mcp-copy-token">
+                    Copiar credencial
+                </MudButton>
+            </div>
+        </div>
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close" data-testid="mcp-reveal-close">
+            Já copiei, fechar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter]
+    public string ConnectionName { get; set; } = string.Empty;
+
+    [Parameter]
+    public string PlainToken { get; set; } = string.Empty;
+
+    private async Task CopyAsync()
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", PlainToken);
+        Snackbar.Add("Credencial copiada para a área de transferência.", Severity.Success);
+    }
+
+    private void Close()
+    {
+        PlainToken = string.Empty;
+        Dialog.Close(DialogResult.Ok(true));
+    }
+}

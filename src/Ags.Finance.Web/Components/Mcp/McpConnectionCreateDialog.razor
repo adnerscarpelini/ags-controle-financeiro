@@ -1,0 +1,157 @@
+@using Ags.Finance.Modules.Identity.Contracts
+@using Ags.Finance.Web.Mcp
+@inject IMcpConnectionManagement Management
+@inject McpAdminSessionValidator SessionValidator
+@inject TimeProvider Clock
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Nova conexão MCP</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" data-testid="mcp-create-error">@_error</MudAlert>
+        }
+
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+            A autorização vale para todas as contas e todo o histórico abrangido pelas consultas escolhidas.
+            Ocultar valores na tela é apenas uma preferência visual, e cada conexão pode enviar os dados consultados ao provedor do cliente.
+        </MudAlert>
+
+        <div class="field mb-3">
+            <label for="mcp-conn-name">Nome administrativo da conexão</label>
+            <input id="mcp-conn-name"
+                   class="input"
+                   maxlength="100"
+                   placeholder="Ex.: Codex notebook pessoal"
+                   @bind="_name"
+                   data-testid="mcp-conn-name" />
+        </div>
+
+        <div class="field mb-4">
+            <label for="mcp-conn-expires">Validade (sem renovação automática)</label>
+            <input id="mcp-conn-expires"
+                   class="input"
+                   type="date"
+                   min="@_minDate"
+                   @bind="_expiresDate"
+                   data-testid="mcp-conn-expires" />
+        </div>
+
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Consultas autorizadas (todas desmarcadas por padrão)</MudText>
+
+        @foreach (var group in AvailablePermissions.GroupBy(p => p.Area))
+        {
+            <div class="mb-3">
+                <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="mb-1">@group.Key</MudText>
+                @foreach (var permission in group)
+                {
+                    var isChecked = _selected.Contains(permission.Key);
+                    <div class="mb-2">
+                        <MudCheckBox T="bool"
+                                     Value="@isChecked"
+                                     ValueChanged="@(v => TogglePermission(permission.Key, v))"
+                                     Label="@permission.Label"
+                                     Dense="true"
+                                     Color="Color.Primary"
+                                     data-testid="@($"mcp-perm-{permission.Key}")" />
+                        <div class="muted" style="margin-left: 2rem; font-size: 0.85rem;">
+                            @permission.Description
+                            <span> @permission.DependenciesNote</span>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel" Disabled="_saving">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="SubmitAsync"
+                   Disabled="@(_saving || AvailablePermissions.Count == 0)"
+                   data-testid="mcp-create-submit">
+            @(_saving ? "Gerando credencial..." : "Autorizar e gerar credencial")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<McpPermissionInfo> AvailablePermissions { get; set; } = [];
+
+    private readonly HashSet<string> _selected = new(StringComparer.Ordinal);
+    private string _name = string.Empty;
+    private DateOnly _expiresDate;
+    private string _minDate = string.Empty;
+    private bool _saving;
+    private string? _error;
+
+    protected override void OnInitialized()
+    {
+        var today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+        _minDate = today.AddDays(1).ToString("yyyy-MM-dd");
+        _expiresDate = today.AddDays(90);
+    }
+
+    private void TogglePermission(string key, bool selected)
+    {
+        if (selected)
+        {
+            _selected.Add(key);
+        }
+        else
+        {
+            _selected.Remove(key);
+        }
+    }
+
+    private void Cancel() => Dialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _error = null;
+        if (!await SessionValidator.IsOwnerSessionValidAsync())
+        {
+            _error = "Sua sessão expirou. Faça login novamente antes de criar uma conexão.";
+            return;
+        }
+
+        if (_selected.Count == 0)
+        {
+            _error = "Selecione pelo menos uma consulta para autorizar.";
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var expiresAt = new DateTimeOffset(_expiresDate.ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.Zero);
+            var result = await Management.CreateAsync(new CreateMcpConnectionRequest(
+                _name,
+                expiresAt,
+                _selected.ToArray()));
+
+            if (!result.Succeeded)
+            {
+                _error = result.Error ?? "Não foi possível criar a conexão MCP.";
+                return;
+            }
+
+            Dialog.Close(DialogResult.Ok(result));
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

@@ -1,10 +1,16 @@
 @page "/configuracoes/mcp"
 @using Ags.Finance.Modules.Identity.Contracts
+@using Ags.Finance.Web.Components.Common
+@using Ags.Finance.Web.Components.Layout
+@using Ags.Finance.Web.Components.Mcp
 @using Ags.Finance.Web.Mcp
 @using Microsoft.JSInterop
 @inject IMcpSettings McpSettingsService
+@inject IMcpConnectionManagement ConnectionManagement
+@inject McpToolCatalog ToolCatalog
 @inject McpOptions McpOptions
 @inject McpAdminSessionValidator SessionValidator
+@inject ViewportState Viewport
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 @inject IJSRuntime JS
@@ -20,10 +26,10 @@
             </p>
         </div>
         <MudChip T="string"
-                 Color="@(_settings?.IsEnabled == true ? Color.Success : Color.Default)"
+                 Color="@(_isEnabled ? Color.Success : Color.Default)"
                  Variant="Variant.Filled"
                  data-testid="mcp-status-chip">
-            @(_settings?.IsEnabled == true ? "Ativado" : "Desativado")
+            @(_isEnabled ? "Ativado" : "Desativado")
         </MudChip>
     </div>
 
@@ -69,7 +75,7 @@
 
     <div class="d-flex align-center justify-space-between flex-wrap gap-3">
         <MudSwitch T="bool"
-                   Value="@(_settings?.IsEnabled == true)"
+                   Value="@_isEnabled"
                    ValueChanged="OnToggleChangedAsync"
                    Color="Color.Primary"
                    Disabled="@(_busy || (!_isEnabled && McpOptions.CanonicalEndpointUrl is null))"
@@ -83,16 +89,107 @@
 </section>
 
 <section class="panel" aria-labelledby="mcp-connections-title">
-    <h2 id="mcp-connections-title">Autorizações</h2>
-    <p class="muted" data-testid="mcp-empty-state">
-        @(_isEnabled
-            ? "Nenhuma conexão MCP ativa no momento. Emita uma autorização individual para cada cliente."
-            : "O serviço MCP está desativado. Ative o serviço acima para emitir autorizações individuais.")
-    </p>
+    <div class="page-head mb-3">
+        <div>
+            <h2 id="mcp-connections-title">Autorizações</h2>
+            <p class="muted">Cada cliente recebe uma credencial individual com validade definida e permissões explícitas.</p>
+        </div>
+        <div class="page-head-actions">
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       StartIcon="@Icons.Material.Filled.Add"
+                       Disabled="@(!_isEnabled || _publishedPermissions.Count == 0 || _busy)"
+                       OnClick="OpenCreateDialogAsync"
+                       data-testid="mcp-new-connection">
+                Nova conexão
+            </MudButton>
+        </div>
+    </div>
+
+    @if (_publishedPermissions.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info" Class="mb-3" data-testid="mcp-no-published-tools">
+            Nenhuma consulta MCP está publicada nesta instalação no momento. A criação de novas conexões será liberada assim que as ferramentas de leitura estiverem disponíveis.
+        </MudAlert>
+    }
+
+    @if (_connections.Count == 0)
+    {
+        <p class="muted" data-testid="mcp-empty-state">
+            @(_isEnabled
+                ? "Nenhuma conexão MCP cadastrada. Use \"Nova conexão\" para emitir uma autorização individual."
+                : "O serviço MCP está desativado. Ative o serviço acima para emitir autorizações individuais.")
+        </p>
+    }
+    else
+    {
+        <div class="d-flex flex-column gap-3" data-testid="mcp-connections-list">
+            @foreach (var connection in _connections)
+            {
+                <div class="panel" style="margin: 0;" data-testid="@($"mcp-conn-card-{connection.ShortId}")">
+                    <div class="d-flex justify-space-between align-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <div class="d-flex align-center gap-2 flex-wrap">
+                                <strong>@connection.Name</strong>
+                                <span class="muted" style="font-family: monospace;">#@connection.ShortId</span>
+                                <MudChip T="string"
+                                         Size="Size.Small"
+                                         Color="@GetStatusColor(connection)"
+                                         Variant="Variant.Filled">
+                                    @GetStatusLabel(connection)
+                                </MudChip>
+                            </div>
+                            <div class="muted" style="font-size: 0.85rem;">
+                                Validade: @FormatLocalDate(connection.ExpiresAt)
+                                · Último uso: @(connection.LastUsedAt is { } used ? FormatLocalDateTime(used) : "Nunca usada")
+                            </div>
+                        </div>
+
+                        <div class="d-flex gap-2 flex-wrap">
+                            @if (connection.Status == McpConnectionStatus.Active)
+                            {
+                                <MudButton Variant="Variant.Outlined"
+                                           Size="Size.Small"
+                                           Color="Color.Primary"
+                                           Disabled="_busy"
+                                           OnClick="@(() => OpenEditDialogAsync(connection))"
+                                           data-testid="@($"mcp-edit-{connection.ShortId}")">
+                                    Permissões
+                                </MudButton>
+                                <MudButton Variant="Variant.Outlined"
+                                           Size="Size.Small"
+                                           Color="Color.Error"
+                                           Disabled="_busy"
+                                           OnClick="@(() => ConfirmRevokeAsync(connection))"
+                                           data-testid="@($"mcp-revoke-{connection.ShortId}")">
+                                    Revogar
+                                </MudButton>
+                            }
+                            else
+                            {
+                                <span class="muted" style="font-size: 0.85rem;">Crie uma nova autorização para reconectar.</span>
+                            }
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-1 flex-wrap">
+                        @foreach (var permission in connection.Permissions)
+                        {
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined">@GetPermissionLabel(permission)</MudChip>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    }
 </section>
 
 @code {
+    private static readonly TimeZoneInfo s_appTimeZone = ResolveAppTimeZone();
+
     private McpSettingsDto? _settings;
+    private IReadOnlyList<McpConnectionSummary> _connections = [];
+    private IReadOnlyList<McpPermissionInfo> _publishedPermissions = [];
     private bool _busy;
     private string? _error;
     private string? _info;
@@ -101,12 +198,18 @@
 
     protected override async Task OnInitializedAsync()
     {
+        var publishedKeys = ToolCatalog.GetPublishedPermissions();
+        _publishedPermissions = McpPermissions.All
+            .Where(info => publishedKeys.Contains(info.Key))
+            .ToArray();
+
         await ReloadAsync();
     }
 
     private async Task ReloadAsync()
     {
         _settings = await McpSettingsService.GetAsync();
+        _connections = await ConnectionManagement.ListAsync();
     }
 
     private async Task CopyEndpointAsync()
@@ -164,6 +267,7 @@
         {
             var previousEnabled = _isEnabled;
             _settings = await McpSettingsService.SetEnabledAsync(nextValue);
+            await ReloadAsync();
             if (!nextValue && previousEnabled)
             {
                 _info = "Conexões MCP desativadas. Todas as credenciais anteriores foram invalidadas.";
@@ -176,6 +280,176 @@
         finally
         {
             _busy = false;
+        }
+    }
+
+    private async Task OpenCreateDialogAsync()
+    {
+        _error = null;
+        _info = null;
+
+        if (!await SessionValidator.IsOwnerSessionValidAsync())
+        {
+            _error = "Sua sessão expirou. Faça login novamente antes de criar uma conexão.";
+            return;
+        }
+
+        var parameters = new DialogParameters<McpConnectionCreateDialog>
+        {
+            { d => d.AvailablePermissions, _publishedPermissions },
+        };
+        var dialog = await DialogService.ShowAsync<McpConnectionCreateDialog>(
+            "Nova conexão MCP",
+            parameters,
+            AppDialogs.Options(Viewport, MaxWidth.Medium));
+
+        var dialogResult = await dialog.Result;
+        if (dialogResult is null || dialogResult.Canceled || dialogResult.Data is not CreateMcpConnectionResult created || !created.Succeeded)
+        {
+            return;
+        }
+
+        await ReloadAsync();
+
+        var revealParams = new DialogParameters<McpTokenRevealDialog>
+        {
+            { d => d.ConnectionName, created.Connection!.Name },
+            { d => d.PlainToken, created.PlainToken! },
+        };
+        var revealDialog = await DialogService.ShowAsync<McpTokenRevealDialog>(
+            "Credencial gerada",
+            revealParams,
+            AppDialogs.Options(Viewport, MaxWidth.Small));
+        await revealDialog.Result;
+    }
+
+    private async Task OpenEditDialogAsync(McpConnectionSummary connection)
+    {
+        _error = null;
+        _info = null;
+
+        if (!await SessionValidator.IsOwnerSessionValidAsync())
+        {
+            _error = "Sua sessão expirou. Faça login novamente antes de editar permissões.";
+            return;
+        }
+
+        var parameters = new DialogParameters<McpConnectionEditDialog>
+        {
+            { d => d.Connection, connection },
+            { d => d.AvailablePermissions, _publishedPermissions },
+        };
+        var dialog = await DialogService.ShowAsync<McpConnectionEditDialog>(
+            "Editar conexão MCP",
+            parameters,
+            AppDialogs.Options(Viewport, MaxWidth.Medium));
+
+        var dialogResult = await dialog.Result;
+        if (dialogResult is null || dialogResult.Canceled || dialogResult.Data is not UpdateMcpConnectionResult updated)
+        {
+            return;
+        }
+
+        await ReloadAsync();
+        if (updated.Conflict)
+        {
+            _error = updated.Error;
+        }
+        else if (updated.Succeeded)
+        {
+            _info = $"Permissões da conexão '{connection.Name}' (#{connection.ShortId}) atualizadas.";
+        }
+    }
+
+    private async Task ConfirmRevokeAsync(McpConnectionSummary connection)
+    {
+        _error = null;
+        _info = null;
+
+        if (!await SessionValidator.IsOwnerSessionValidAsync())
+        {
+            _error = "Sua sessão expirou. Faça login novamente antes de revogar uma conexão.";
+            return;
+        }
+
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "Revogar conexão MCP?",
+            $"A conexão '{connection.Name}' (#{connection.ShortId}) perderá acesso imediatamente, inclusive em sessões abertas. As demais conexões continuam funcionando.",
+            yesText: "Revogar agora",
+            cancelText: "Cancelar");
+
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            await ConnectionManagement.RevokeAsync(connection.ExternalId);
+            await ReloadAsync();
+            _info = $"Conexão '{connection.Name}' (#{connection.ShortId}) revogada.";
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string GetStatusLabel(McpConnectionSummary connection)
+    {
+        return connection.Status switch
+        {
+            McpConnectionStatus.Active when connection.LastUsedAt is null => "Nunca usada",
+            McpConnectionStatus.Active => "Ativa",
+            McpConnectionStatus.Expired => "Expirada",
+            McpConnectionStatus.Revoked => "Revogada",
+            _ => "Desconhecida",
+        };
+    }
+
+    private static Color GetStatusColor(McpConnectionSummary connection)
+    {
+        return connection.Status switch
+        {
+            McpConnectionStatus.Active => Color.Success,
+            McpConnectionStatus.Expired => Color.Warning,
+            McpConnectionStatus.Revoked => Color.Error,
+            _ => Color.Default,
+        };
+    }
+
+    private static string GetPermissionLabel(string key)
+    {
+        return McpPermissions.All.FirstOrDefault(p => p.Key == key)?.Label ?? key;
+    }
+
+    private static string FormatLocalDate(DateTimeOffset utc)
+    {
+        return TimeZoneInfo.ConvertTime(utc, s_appTimeZone).ToString("dd/MM/yyyy");
+    }
+
+    private static string FormatLocalDateTime(DateTimeOffset utc)
+    {
+        return TimeZoneInfo.ConvertTime(utc, s_appTimeZone).ToString("dd/MM/yyyy HH:mm");
+    }
+
+    private static TimeZoneInfo ResolveAppTimeZone()
+    {
+        try
+        {
+            return TimeZoneInfo.FindSystemTimeZoneById("America/Sao_Paulo");
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            try
+            {
+                return TimeZoneInfo.FindSystemTimeZoneById("E. South America Standard Time");
+            }
+            catch (TimeZoneNotFoundException)
+            {
+                return TimeZoneInfo.Local;
+            }
         }
     }
 }
