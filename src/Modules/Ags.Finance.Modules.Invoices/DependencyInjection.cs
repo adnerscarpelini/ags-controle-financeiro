@@ -5,6 +5,7 @@ using Ags.Finance.Modules.Invoices.Application.CloseInvoices;
 using Ags.Finance.Modules.Invoices.Application.ManageAttachments;
 using Ags.Finance.Modules.Invoices.Application.ManagePayments;
 using Ags.Finance.Modules.Invoices.Application.QueryInvoices;
+using Ags.Finance.Modules.Invoices.Application.ReadQueries;
 using Ags.Finance.Modules.Invoices.Application.ReceiveCashback;
 using Ags.Finance.Modules.Invoices.Contracts;
 using Ags.Finance.Modules.Invoices.Infrastructure;
@@ -32,6 +33,7 @@ public static class DependencyInjection
             .AddInterceptors(provider.GetRequiredService<AuditTimestampsInterceptor>()));
 
         services.AddScoped<IInvoiceCatalog, InvoiceCatalog>();
+        services.AddScoped<IInvoicesReadQueries, InvoicesReadQueries>();
         services.AddScoped<IInvoiceAttachmentCatalog, InvoiceAttachmentCatalog>();
         services.AddScoped<IInvoiceAdjustmentCatalog, InvoiceAdjustmentCatalog>();
         services.AddScoped<IInvoiceAnticipationCatalog, InvoiceAnticipationCatalog>();
