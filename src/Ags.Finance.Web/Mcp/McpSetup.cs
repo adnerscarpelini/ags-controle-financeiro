@@ -11,6 +11,7 @@ internal static class McpSetup
         services.AddSingleton(options);
         services.AddScoped<McpAdminSessionValidator>();
         services.AddSingleton<IMcpReadOnlyScopeFactory, McpReadOnlyScopeFactory>();
+        services.AddSingleton<McpMaintenanceCoordinator>();
         services.AddSingleton<McpCursorCodec>();
         services.AddSingleton<McpRateLimiter>();
         services.AddSingleton<McpToolCatalog>();

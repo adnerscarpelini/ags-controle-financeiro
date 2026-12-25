@@ -11,6 +11,7 @@ internal sealed class McpToolDispatcher(
     IHttpContextAccessor httpContextAccessor,
     IServiceScopeFactory scopeFactory,
     McpRateLimiter rateLimiter,
+    McpMaintenanceCoordinator maintenanceCoordinator,
     McpOptions options,
     TimeProvider clock)
 {
@@ -62,7 +63,13 @@ internal sealed class McpToolDispatcher(
             arguments,
             httpContext.RequestServices);
 
-        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        using var lease = maintenanceCoordinator.TryEnter(cancellationToken);
+        if (lease is null)
+        {
+            return CreateErrorResult("service_unavailable", "Serviço temporariamente indisponível para manutenção.");
+        }
+
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(lease.Token);
         timeoutCts.CancelAfter(options.CallTimeout);
 
         CallToolResult result;
@@ -73,6 +80,10 @@ internal sealed class McpToolDispatcher(
         catch (McpReadOnlyUnavailableException)
         {
             return CreateErrorResult("read_only_unavailable", "A conexão de leitura financeira do MCP está indisponível.");
+        }
+        catch (OperationCanceledException) when (maintenanceCoordinator.IsSuspended)
+        {
+            return CreateErrorResult("service_unavailable", "Serviço temporariamente indisponível para manutenção.");
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
