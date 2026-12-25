@@ -1,0 +1,187 @@
+@using Ags.Finance.Modules.Identity.Contracts
+@using Ags.Finance.Web.Mcp
+@inject IMcpConnectionManagement Management
+@inject McpAdminSessionValidator SessionValidator
+@inject IDialogService DialogService
+@inject TimeProvider Clock
+
+<MudDialog>
+    <TitleContent>
+        <MudText Typo="Typo.h6">Editar conexão · @Connection.Name (#@Connection.ShortId)</MudText>
+    </TitleContent>
+    <DialogContent>
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Error" Class="mb-3" data-testid="mcp-edit-error">@_error</MudAlert>
+        }
+
+        <div class="field mb-4">
+            <label for="mcp-edit-expires">Validade (data futura)</label>
+            <input id="mcp-edit-expires"
+                   class="input"
+                   type="date"
+                   min="@_minDate"
+                   @bind="_expiresDate"
+                   data-testid="mcp-edit-expires" />
+        </div>
+
+        <MudText Typo="Typo.subtitle1" Class="mb-2">Consultas autorizadas</MudText>
+
+        @foreach (var group in AvailablePermissions.GroupBy(p => p.Area))
+        {
+            <div class="mb-3">
+                <MudText Typo="Typo.subtitle2" Color="Color.Primary" Class="mb-1">@group.Key</MudText>
+                @foreach (var permission in group)
+                {
+                    var isChecked = _selected.Contains(permission.Key);
+                    <div class="mb-2">
+                        <MudCheckBox T="bool"
+                                     Value="@isChecked"
+                                     ValueChanged="@(v => TogglePermission(permission.Key, v))"
+                                     Label="@permission.Label"
+                                     Dense="true"
+                                     Color="Color.Primary" />
+                        <div class="muted" style="margin-left: 2rem; font-size: 0.85rem;">
+                            @permission.Description
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+
+        @if (_selected.Count == 0)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                Para retirar todas as consultas, use a ação <strong>Revogar</strong> na lista de conexões.
+            </MudAlert>
+        }
+        else if (AddedPermissions.Count > 0 || RemovedPermissions.Count > 0)
+        {
+            <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                @if (AddedPermissions.Count > 0)
+                {
+                    <div><strong>Ampliação (+@AddedPermissions.Count):</strong> @string.Join(", ", AddedPermissions)</div>
+                }
+                @if (RemovedPermissions.Count > 0)
+                {
+                    <div><strong>Redução (-@RemovedPermissions.Count):</strong> @string.Join(", ", RemovedPermissions)</div>
+                }
+            </MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton Variant="Variant.Text" OnClick="Cancel" Disabled="_saving">Cancelar</MudButton>
+        <MudButton Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   OnClick="SubmitAsync"
+                   Disabled="@(_saving || _selected.Count == 0)"
+                   data-testid="mcp-edit-submit">
+            @(_saving ? "Salvando..." : "Salvar alterações")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = default!;
+
+    [Parameter]
+    public McpConnectionSummary Connection { get; set; } = default!;
+
+    [Parameter]
+    public IReadOnlyList<McpPermissionInfo> AvailablePermissions { get; set; } = [];
+
+    private HashSet<string> _initial = new(StringComparer.Ordinal);
+    private HashSet<string> _selected = new(StringComparer.Ordinal);
+    private DateOnly _expiresDate;
+    private string _minDate = string.Empty;
+    private bool _saving;
+    private string? _error;
+
+    private IReadOnlyList<string> AddedPermissions =>
+        _selected.Where(p => !_initial.Contains(p)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+
+    private IReadOnlyList<string> RemovedPermissions =>
+        _initial.Where(p => !_selected.Contains(p)).OrderBy(p => p, StringComparer.Ordinal).ToArray();
+
+    protected override void OnInitialized()
+    {
+        var today = DateOnly.FromDateTime(Clock.GetUtcNow().UtcDateTime);
+        _minDate = today.AddDays(1).ToString("yyyy-MM-dd");
+        _expiresDate = DateOnly.FromDateTime(Connection.ExpiresAt.UtcDateTime);
+        _initial = new HashSet<string>(Connection.Permissions, StringComparer.Ordinal);
+        _selected = new HashSet<string>(Connection.Permissions, StringComparer.Ordinal);
+    }
+
+    private void TogglePermission(string key, bool selected)
+    {
+        if (selected)
+        {
+            _selected.Add(key);
+        }
+        else
+        {
+            _selected.Remove(key);
+        }
+    }
+
+    private void Cancel() => Dialog.Cancel();
+
+    private async Task SubmitAsync()
+    {
+        if (_saving || _selected.Count == 0)
+        {
+            return;
+        }
+
+        _error = null;
+        if (!await SessionValidator.IsOwnerSessionValidAsync())
+        {
+            _error = "Sua sessão expirou. Faça login novamente antes de salvar.";
+            return;
+        }
+
+        if (AddedPermissions.Count > 0)
+        {
+            var confirmed = await DialogService.ShowMessageBoxAsync(
+                "Confirmar ampliação de permissões?",
+                $"A conexão '{Connection.Name}' passará a ter acesso a: {string.Join(", ", AddedPermissions)}.",
+                yesText: "Confirmar ampliação",
+                cancelText: "Cancelar");
+
+            if (confirmed != true)
+            {
+                return;
+            }
+        }
+
+        _saving = true;
+        try
+        {
+            var expiresAt = new DateTimeOffset(_expiresDate.ToDateTime(new TimeOnly(23, 59, 59)), TimeSpan.Zero);
+            var result = await Management.UpdateAsync(new UpdateMcpConnectionRequest(
+                Connection.ExternalId,
+                Connection.Version,
+                expiresAt,
+                _selected.ToArray()));
+
+            if (result.Conflict)
+            {
+                Dialog.Close(DialogResult.Ok(result));
+                return;
+            }
+
+            if (!result.Succeeded)
+            {
+                _error = result.Error ?? "Não foi possível atualizar a conexão.";
+                return;
+            }
+
+            Dialog.Close(DialogResult.Ok(result));
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
