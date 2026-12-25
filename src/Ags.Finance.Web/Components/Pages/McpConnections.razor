@@ -8,6 +8,7 @@
 @inject IMcpSettings McpSettingsService
 @inject IMcpConnectionManagement ConnectionManagement
 @inject McpToolCatalog ToolCatalog
+@inject IMcpReadOnlyScopeFactory ReadOnlyScopeFactory
 @inject McpOptions McpOptions
 @inject McpAdminSessionValidator SessionValidator
 @inject ViewportState Viewport
@@ -71,6 +72,13 @@
                 Configure um endereço HTTPS privado canônico em <code>Mcp:CanonicalBaseUrl</code> (ou variável <code>Mcp__CanonicalBaseUrl</code>) antes de ativar as Conexões MCP.
             </MudAlert>
         }
+
+        @if (!ReadOnlyScopeFactory.IsConfigured)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-3" data-testid="mcp-missing-readonly">
+                Configure a conexão PostgreSQL somente leitura em <code>Mcp:ReadOnlyConnectionString</code> (ou <code>ConnectionStrings:FinanceReadOnly</code>) usando <code>scripts/mcp-readonly-role.sql</code> antes de ativar.
+            </MudAlert>
+        }
     </div>
 
     <div class="d-flex align-center justify-space-between flex-wrap gap-3">
@@ -78,7 +86,7 @@
                    Value="@_isEnabled"
                    ValueChanged="OnToggleChangedAsync"
                    Color="Color.Primary"
-                   Disabled="@(_busy || (!_isEnabled && McpOptions.CanonicalEndpointUrl is null))"
+                   Disabled="@(_busy || (!_isEnabled && (McpOptions.CanonicalEndpointUrl is null || !ReadOnlyScopeFactory.IsConfigured)))"
                    Label="@(_isEnabled ? "Conexões MCP ativadas" : "Conexões MCP desativadas")"
                    data-testid="mcp-global-toggle" />
 
@@ -184,6 +192,32 @@
     }
 </section>
 
+<section class="panel" aria-labelledby="mcp-clients-title">
+    <h2 id="mcp-clients-title">Configuração de clientes CLI (exemplos sem segredo)</h2>
+    <p class="muted mb-3">
+        Use sempre escopo pessoal, variável de ambiente (<code>AGS_MCP_TOKEN</code>) e o certificado confiável <code>ags-finance.crt</code>.
+        Nunca grave credenciais literais em repositórios.
+    </p>
+
+    <details class="mb-3">
+        <summary><strong>Codex CLI</strong> (<code>~/.codex/config.toml</code>)</summary>
+        <pre class="mt-2" style="overflow-x:auto;padding:0.75rem;border-radius:8px;background:rgba(128,128,128,0.12);" data-testid="mcp-snippet-codex">@CodexSnippet</pre>
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="@(() => CopyTextAsync(CodexSnippet, "Exemplo Codex CLI copiado."))">Copiar Codex CLI</MudButton>
+    </details>
+
+    <details class="mb-3">
+        <summary><strong>Gemini CLI</strong> (<code>~/.gemini/settings.json</code>)</summary>
+        <pre class="mt-2" style="overflow-x:auto;padding:0.75rem;border-radius:8px;background:rgba(128,128,128,0.12);" data-testid="mcp-snippet-gemini">@GeminiSnippet</pre>
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="@(() => CopyTextAsync(GeminiSnippet, "Exemplo Gemini CLI copiado."))">Copiar Gemini CLI</MudButton>
+    </details>
+
+    <details>
+        <summary><strong>Cliente de terminal HTTP por JSON</strong> (<code>mcp add-json</code>)</summary>
+        <pre class="mt-2" style="overflow-x:auto;padding:0.75rem;border-radius:8px;background:rgba(128,128,128,0.12);" data-testid="mcp-snippet-json">@JsonHttpSnippet</pre>
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Filled.ContentCopy" OnClick="@(() => CopyTextAsync(JsonHttpSnippet, "Exemplo JSON HTTP copiado."))">Copiar JSON HTTP</MudButton>
+    </details>
+</section>
+
 @code {
     private static readonly TimeZoneInfo s_appTimeZone = ResolveAppTimeZone();
 
@@ -195,6 +229,23 @@
     private string? _info;
 
     private bool _isEnabled => _settings?.IsEnabled == true;
+
+    private string DisplayEndpoint => McpOptions.CanonicalEndpointUrl ?? "https://ags-privado.exemplo.local:5280/mcp";
+
+    private string CodexSnippet =>
+        $"[mcp_servers.ags_finance]\nurl = \"{DisplayEndpoint}\"\nbearer_token_env_var = \"AGS_MCP_TOKEN\"";
+
+    private string GeminiSnippet =>
+        $"{{\n  \"mcpServers\": {{\n    \"ags_finance\": {{\n      \"httpUrl\": \"{DisplayEndpoint}\",\n      \"headers\": {{\n        \"Authorization\": \"Bearer ${{AGS_MCP_TOKEN}}\"\n      }}\n    }}\n  }}\n}}";
+
+    private string JsonHttpSnippet =>
+        $"{{\n  \"type\": \"http\",\n  \"url\": \"{DisplayEndpoint}\",\n  \"headers\": {{\n    \"Authorization\": \"Bearer ${{AGS_MCP_TOKEN}}\"\n  }}\n}}";
+
+    private async Task CopyTextAsync(string text, string message)
+    {
+        await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+        Snackbar.Add(message, Severity.Success);
+    }
 
     protected override async Task OnInitializedAsync()
     {

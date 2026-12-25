@@ -78,6 +78,8 @@ incluindo a validação em campo da PWA (#38).
 - SharedKernel: [Money e ReferenceMonth](shared-kernel/money-and-reference-month.md)
 - Web: [Layout e navegação](web/layout-and-navigation.md)
 - Web: [Instalação com Docker Compose e backup (#59/#31)](web/docker-deployment.md)
+- Web: [Configuração de clientes CLI MCP (#205–#207)](web/mcp-clients.md)
+- Web: [Guia de uso e roteiro de decisões MCP (#208)](web/mcp-usage-guide.md)
 - Web: [Certificado HTTPS](web/https-certificate.md)
 - Web: [Instalação como PWA (#38)](web/pwa.md)
 - Web: [Ocultar valores e cor da barra do navegador (#71)](web/hide-values.md)
