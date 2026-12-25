@@ -236,3 +236,27 @@ teste de internet desligada com as imagens já obtidas e Linux nativo (apenas o 
 ## Gestão e ZIP dos anexos
 
 A página `/anexos` lista documentos, tipo, período de upload, uso de disco e lixeira. Consulte [backup, reconciliação e exportação](../attachments/backup-and-export.md) para os comandos `attachments verify [--clean-orphans]` e `attachments export`. O ZIP não é criptografado, não é reimportado e não substitui o backup.
+
+## MCP privado com Docker (#204)
+
+O endpoint `/mcp` (Streamable HTTP sobre HTTPS) é **opcional** e nasce desativado. Sem configurar as variáveis abaixo, o aplicativo funciona normalmente e o MCP permanece indisponível.
+
+1. **Provisionar o papel somente leitura no PostgreSQL (`ags_mcp_readonly`):**
+   ```bash
+   docker compose exec -T db psql -U postgres -d "${AGS_DB_NAME:-ags_finance}" \
+     -v mcp_password="'TROQUE_POR_SENHA_FORTE'" \
+     < scripts/mcp-readonly-role.sql
+   ```
+   O papel recebe `SELECT` apenas nos schemas financeiros (`accounts`, `transactions`, `invoices`, `reimbursements`, `preferences`) com `default_transaction_read_only = on`, sem acesso a `identity`, `diagnostics`, `attachments` ou `notifications`.
+2. **Configurar o `.env` com endereço privado/VPN canônico e connection string somente leitura:**
+   ```dotenv
+   AGS_MCP_CANONICAL_URL=https://ags-privado.exemplo.local:5280
+   AGS_MCP_READONLY_CONNECTION_STRING=Host=db;Port=5432;Database=ags_finance;Username=ags_mcp_readonly;Password=TROQUE_POR_SENHA_FORTE
+   ```
+   Recrie o container (`docker compose up -d`) para aplicar as variáveis.
+3. **Confiar no certificado HTTPS no cliente:** instale `ags-finance.crt` na autoridade confiável do sistema do cliente (nunca desative verificação TLS).
+4. **Ativar e emitir credenciais:** acesse `/configuracoes/mcp`, ative o serviço e gere uma credencial individual por cliente.
+5. **Manutenção e restauração de backup (#201/#202):**
+   - Durante restauração exclusiva, `/mcp` responde `503` em JSON (sem HTML nem detalhes do backup) e libera o pool somente leitura.
+   - Após qualquer restauração (tela `/backups` ou `docker compose run --rm app backup restore`), o serviço MCP é automaticamente desativado e todas as credenciais anteriores são invalidadas; reative em `/configuracoes/mcp` e emita novas credenciais.
+6. **Diagnóstico rápido:** `401` indica token ausente/revogado/expirado ou serviço desligado; `403` indica HTTP sem TLS, Host ou Origin não permitido; `503` indica manutenção em andamento. Consulte [clientes CLI MCP](mcp-clients.md) e [guia de uso MCP](mcp-usage-guide.md).
