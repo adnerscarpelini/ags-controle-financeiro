@@ -185,7 +185,8 @@ internal sealed class TotaisPorCategoriaTool(
                 {
                     if (!historyByCat.TryGetValue(cat, out var list))
                     {
-                        list = [];
+                        // A categoria pode surgir apenas em uma janela mais antiga.
+                        list = Enumerable.Repeat(0L, m - 1).ToList();
                         historyByCat[cat] = list;
                     }
 
