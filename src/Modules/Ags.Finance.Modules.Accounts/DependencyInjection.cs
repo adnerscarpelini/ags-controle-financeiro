@@ -3,6 +3,7 @@ using Ags.Finance.Modules.Accounts.Application.CalculateReferenceMonth;
 using Ags.Finance.Modules.Accounts.Application.ManageBankLogos;
 using Ags.Finance.Modules.Accounts.Application.ManageCardLastDigits;
 using Ags.Finance.Modules.Accounts.Application.ManageCatalog;
+using Ags.Finance.Modules.Accounts.Application.ReadQueries;
 using Ags.Finance.Modules.Accounts.Contracts;
 using Ags.Finance.Modules.Accounts.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,7 @@ public static class DependencyInjection
         services.AddScoped<IBankLogoCatalog, BankLogoCatalog>();
         services.AddScoped<ICardLastDigitsCatalog, CardLastDigitsCatalog>();
         services.AddScoped<IReferenceMonthCalculator, ReferenceMonthCalculator>();
+        services.AddScoped<IAccountsReadQueries, AccountsReadQueries>();
         return services;
     }
 
