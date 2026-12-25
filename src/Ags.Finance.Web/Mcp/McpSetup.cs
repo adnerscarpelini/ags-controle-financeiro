@@ -9,6 +9,7 @@ internal static class McpSetup
         var options = McpOptions.FromConfiguration(configuration);
         services.AddSingleton(options);
         services.AddScoped<McpAdminSessionValidator>();
+        services.AddSingleton<IMcpReadOnlyScopeFactory, McpReadOnlyScopeFactory>();
         services.AddSingleton<McpToolCatalog>();
         services.AddSingleton<McpToolDispatcher>();
         services.AddHttpContextAccessor();

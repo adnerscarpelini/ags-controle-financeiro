@@ -51,7 +51,15 @@ internal sealed class McpToolDispatcher(
             arguments,
             httpContext.RequestServices);
 
-        var result = await tool.ExecuteAsync(executionContext, cancellationToken);
+        CallToolResult result;
+        try
+        {
+            result = await tool.ExecuteAsync(executionContext, cancellationToken);
+        }
+        catch (McpReadOnlyUnavailableException)
+        {
+            return CreateErrorResult("read_only_unavailable", "A conexão de leitura financeira do MCP está indisponível.");
+        }
 
         // Revalida antes de devolver: se a conexão foi revogada ou alterada durante a consulta, descarta a resposta.
         var stillValid = await RevalidateConnectionAsync(connection, cancellationToken);
