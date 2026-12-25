@@ -123,8 +123,7 @@ builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
 builder.Services.AddSessionAuthentication();
-builder.Services.AddSingleton(McpOptions.FromConfiguration(builder.Configuration));
-builder.Services.AddScoped<McpAdminSessionValidator>();
+builder.Services.AddAgsMcp(builder.Configuration);
 builder.Services.AddBackup(builder.Configuration, connectionString, dataDirectory);
 
 await using var app = builder.Build();
@@ -165,6 +164,7 @@ app.UseStaticFiles(new StaticFileOptions
 });
 app.UseMaintenanceMode();
 app.UseNoStore();
+app.UseMcpSecurity();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseAntiforgery();
@@ -174,6 +174,7 @@ app.MapBankLogoEndpoints();
 app.MapAttachmentEndpoints();
 app.MapCsvEndpoints();
 app.MapTransactionCsvEndpoints();
+app.MapAgsMcp();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
