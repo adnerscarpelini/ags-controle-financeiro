@@ -134,7 +134,12 @@ internal sealed class McpConnectionManagementHandler(
             connection.ExpiresAt,
             connection.LastUsedAt,
             connection.RevokedAt,
-            connection.GetStatus(now, currentUserSecurityStamp, currentInstallationGeneration),
+            connection.GetState(now, currentUserSecurityStamp, currentInstallationGeneration) switch
+            {
+                McpConnectionState.Active => McpConnectionStatus.Active,
+                McpConnectionState.Expired => McpConnectionStatus.Expired,
+                _ => McpConnectionStatus.Revoked,
+            },
             connection.Version,
             connection.GetPermissions());
     }

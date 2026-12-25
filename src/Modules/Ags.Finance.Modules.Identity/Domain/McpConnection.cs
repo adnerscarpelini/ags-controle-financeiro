@@ -1,5 +1,3 @@
-using Ags.Finance.Modules.Identity.Contracts;
-
 namespace Ags.Finance.Modules.Identity.Domain;
 
 /// <summary>Autorização individual de um cliente MCP, vinculada ao carimbo de segurança do usuário e à geração da instalação.</summary>
@@ -117,7 +115,7 @@ internal sealed class McpConnection : Entity
         return (connection, null);
     }
 
-    public McpConnectionStatus GetStatus(
+    public McpConnectionState GetState(
         DateTimeOffset now,
         string? currentUserSecurityStamp,
         Guid currentInstallationGeneration)
@@ -126,15 +124,15 @@ internal sealed class McpConnection : Entity
             || InstallationGeneration != currentInstallationGeneration
             || !string.Equals(UserSecurityStamp, currentUserSecurityStamp, StringComparison.Ordinal))
         {
-            return McpConnectionStatus.Revoked;
+            return McpConnectionState.Revoked;
         }
 
         if (ExpiresAt <= now.ToUniversalTime())
         {
-            return McpConnectionStatus.Expired;
+            return McpConnectionState.Expired;
         }
 
-        return McpConnectionStatus.Active;
+        return McpConnectionState.Active;
     }
 
     public bool IsValidForAuthentication(
@@ -142,7 +140,7 @@ internal sealed class McpConnection : Entity
         string currentUserSecurityStamp,
         Guid currentInstallationGeneration)
     {
-        return GetStatus(now, currentUserSecurityStamp, currentInstallationGeneration) == McpConnectionStatus.Active;
+        return GetState(now, currentUserSecurityStamp, currentInstallationGeneration) == McpConnectionState.Active;
     }
 
     public string? Update(
@@ -152,7 +150,7 @@ internal sealed class McpConnection : Entity
         string currentUserSecurityStamp,
         Guid currentInstallationGeneration)
     {
-        if (GetStatus(now, currentUserSecurityStamp, currentInstallationGeneration) != McpConnectionStatus.Active)
+        if (GetState(now, currentUserSecurityStamp, currentInstallationGeneration) != McpConnectionState.Active)
         {
             return "Apenas conexões ativas podem ser alteradas. Crie uma nova autorização.";
         }
@@ -206,7 +204,7 @@ internal sealed class McpConnection : Entity
         foreach (var permission in permissions)
         {
             var trimmed = permission?.Trim() ?? string.Empty;
-            if (!McpPermissions.IsKnown(trimmed))
+            if (!KnownMcpPermissions.IsKnown(trimmed))
             {
                 return ([], $"Permissão desconhecida: '{trimmed}'.");
             }

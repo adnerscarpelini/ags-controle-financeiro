@@ -10,69 +10,69 @@ public sealed record McpPermissionInfo(
 /// <summary>Catálogo fechado de permissões MCP. Toda nova ferramenta nasce desmarcada por padrão.</summary>
 public static class McpPermissions
 {
-    public const string ConsultarExtrato = "consultar_extrato";
-    public const string ResumirPeriodo = "resumir_periodo";
-    public const string AgruparPorCategoria = "agrupar_por_categoria";
-    public const string ConsultarSaldosContas = "consultar_saldos_contas";
-    public const string ConsultarExtratoCaixa = "consultar_extrato_caixa";
-    public const string ProjetarMargemDiaria = "projetar_margem_diaria";
-    public const string ConsultarFaturas = "consultar_faturas";
-    public const string ConsultarLimiteCartoes = "consultar_limite_cartoes";
-    public const string ConsultarCompartilhamento = "consultar_compartilhamento";
+    public const string Lancamentos = "lancamentos";
+    public const string ResumoPeriodo = "resumo_periodo";
+    public const string TotaisPorCategoria = "totais_por_categoria";
+    public const string Saldos = "saldos";
+    public const string ExtratoCaixa = "extrato_caixa";
+    public const string ProjetarCaixa = "projetar_caixa";
+    public const string Faturas = "faturas";
+    public const string LimitesCartao = "limites_cartao";
+    public const string GastosCompartilhados = "gastos_compartilhados";
     public const string CompararCashback = "comparar_cashback";
 
     public static IReadOnlyList<McpPermissionInfo> All { get; } =
     [
         new(
-            ConsultarExtrato,
+            Lancamentos,
             "Extrato de receitas e despesas",
             "Extrato e gastos",
             "Lista receitas e despesas por período (incluindo compras no cartão e fixos), com filtros e paginação.",
             "Inclui compras no cartão mesmo quando o acesso ao caixa estiver desligado."),
         new(
-            ResumirPeriodo,
+            ResumoPeriodo,
             "Resumo do período",
             "Extrato e gastos",
             "Soma receitas, despesas e resultado do intervalo completo, separando registrado e projetado.",
             "Usa a mesma base temporal do extrato analítico."),
         new(
-            AgruparPorCategoria,
+            TotaisPorCategoria,
             "Agrupamento por categoria",
             "Extrato e gastos",
             "Agrupa receitas e despesas por categoria e subcategoria sem expor lançamentos individuais.",
             "Não concede acesso ao extrato detalhado, saldos, faturas ou compartilhamento."),
         new(
-            ConsultarSaldosContas,
+            Saldos,
             "Saldos das contas",
             "Caixa e planejamento",
             "Consulta o saldo efetivo de cada conta ativa ou arquivada na data de corte.",
             "Necessário para avaliar reservas, metas e margem de caixa."),
         new(
-            ConsultarExtratoCaixa,
+            ExtratoCaixa,
             "Extrato de caixa efetivado e previsto",
             "Caixa e planejamento",
             "Consulta entradas, saídas, débitos de fatura e transferências recorrentes por conta.",
             "Base de fluxo de caixa para projeção diária."),
         new(
-            ProjetarMargemDiaria,
+            ProjetarCaixa,
             "Margem diária e projeção de reservas",
             "Caixa e planejamento",
             "Calcula a curva diária de saldo, o dia de menor folga e quanto cabe reservar ou adiantar.",
             "Combina saldos, extrato de caixa e faturas em aberto."),
         new(
-            ConsultarFaturas,
+            Faturas,
             "Faturas dos cartões",
             "Cartões",
             "Consulta fechamento, vencimento, situação, valor em aberto e compromissos futuros por cartão.",
             "Necessário para avaliar antecipação e teto de fatura."),
         new(
-            ConsultarLimiteCartoes,
+            LimitesCartao,
             "Limite disponível dos cartões",
             "Cartões",
             "Consulta limite total, valor comprometido (faturas e parcelas futuras) e crédito livre por cartão.",
             "Complementa faturas e margem diária na avaliação de novas compras."),
         new(
-            ConsultarCompartilhamento,
+            GastosCompartilhados,
             "Gastos compartilhados e reembolsos",
             "Compartilhamento",
             "Distingue compras próprias e compartilhadas por pessoa e fatura, separando pendente e recebido.",

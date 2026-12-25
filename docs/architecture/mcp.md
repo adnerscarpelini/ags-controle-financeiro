@@ -26,15 +26,15 @@ O `Ags.Finance.Web` é um host único com sessão de navegador (cookie) e contra
 
 | Ferramenta | Permissão | Área | Escopo / resumo | Módulos consultados (somente leitura) |
 | --- | --- | --- | --- | --- |
-| `consultar_extrato` | `consultar_extrato` | Extrato e gastos | Lista paginada de receitas e despesas por período com filtro de fixos, tipo, forma, conta/cartão e categoria (#189) | Accounts, Transactions, Invoices |
-| `resumir_periodo` | `resumir_periodo` | Extrato e gastos | Totais de receitas, despesas e resultado do intervalo completo, separando registrado e projetado (#190) | Transactions, Reports |
-| `agrupar_por_categoria` | `agrupar_por_categoria` | Extrato e gastos | Agrupamento de receitas e despesas por categoria e subcategoria na mesma base do extrato (#191) | Transactions, Reports |
-| `consultar_saldos_contas` | `consultar_saldos_contas` | Caixa e planejamento | Saldo efetivo por conta na data de corte, com instituição e status (#209) | Accounts, Transactions |
-| `consultar_extrato_caixa` | `consultar_extrato_caixa` | Caixa e planejamento | Fluxo de caixa efetivado e previsto por conta, incluindo débitos de fatura e transferências recorrentes (#200) | Accounts, Transactions, Invoices |
-| `projetar_margem_diaria` | `projetar_margem_diaria` | Caixa e planejamento | Curva diária de saldo, dia de menor folga e margem segura para reservas ou novas despesas (#212) | Accounts, Transactions, Invoices, Reports |
-| `consultar_faturas` | `consultar_faturas` | Cartões | Faturas por cartão com fechamento, vencimento, situação, valor em aberto e compromissos futuros (#210) | Accounts, Transactions, Invoices |
-| `consultar_limite_cartoes` | `consultar_limite_cartoes` | Cartões | Limite total, comprometido (faturas + parcelas futuras) e limite disponível por cartão (#211) | Accounts, Transactions, Invoices |
-| `consultar_compartilhamento` | `consultar_compartilhamento` | Compartilhamento | Gastos compartilhados e reembolsos por pessoa e fatura, distinguindo pendente e recebido (#213) | Accounts, Transactions, Invoices, Reimbursements |
+| `lancamentos` | `lancamentos` | Extrato e gastos | Lista paginada de receitas e despesas por período com filtro de fixos, tipo, forma, conta/cartão e categoria (#189) | Accounts, Transactions, Invoices |
+| `resumo_periodo` | `resumo_periodo` | Extrato e gastos | Totais de receitas, despesas e resultado do intervalo completo, separando registrado e projetado (#190) | Transactions, Reports |
+| `totais_por_categoria` | `totais_por_categoria` | Extrato e gastos | Agrupamento de receitas e despesas por categoria e subcategoria na mesma base do extrato (#191) | Transactions, Reports |
+| `saldos` | `saldos` | Caixa e planejamento | Saldo efetivo por conta na data de corte, com instituição e status (#209) | Accounts, Transactions |
+| `extrato_caixa` | `extrato_caixa` | Caixa e planejamento | Fluxo de caixa efetivado e previsto por conta, incluindo débitos de fatura e transferências recorrentes (#200) | Accounts, Transactions, Invoices |
+| `projetar_caixa` | `projetar_caixa` | Caixa e planejamento | Curva diária de saldo, dia de menor folga e margem segura para reservas ou novas despesas (#212) | Accounts, Transactions, Invoices, Reports |
+| `faturas` | `faturas` | Cartões | Faturas por cartão com fechamento, vencimento, situação, valor em aberto e compromissos futuros (#210) | Accounts, Transactions, Invoices |
+| `limites_cartao` | `limites_cartao` | Cartões | Limite total, comprometido (faturas + parcelas futuras) e limite disponível por cartão (#211) | Accounts, Transactions, Invoices |
+| `gastos_compartilhados` | `gastos_compartilhados` | Compartilhamento | Gastos compartilhados e reembolsos por pessoa e fatura, distinguindo pendente e recebido (#213) | Accounts, Transactions, Invoices, Reimbursements |
 | `comparar_cashback` | `comparar_cashback` | Cartões | Cashback previsto, a receber e recebido confirmado por cartão e banco, com taxa efetiva e cobertura (#214) | Accounts, Transactions, Invoices |
 
 ### Convenções de resposta e limites (#186)
