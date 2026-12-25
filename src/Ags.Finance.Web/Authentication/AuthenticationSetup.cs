@@ -1,3 +1,5 @@
+using Ags.Finance.Web.Mcp;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components.Authorization;
@@ -27,11 +29,21 @@ internal static class AuthenticationSetup
                 options.ExpireTimeSpan = SessionPolicy.DefaultLifetime;
                 options.SlidingExpiration = false;
                 options.EventsType = typeof(SessionCookieEvents);
-            });
+            })
+            .AddScheme<AuthenticationSchemeOptions, McpBearerAuthenticationHandler>(
+                McpAuthentication.SchemeName,
+                _ => { });
         services.AddScoped<SessionCookieEvents>();
 
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme)
+                .RequireAuthenticatedUser()
+                .Build())
+            .AddPolicy(
+                McpAuthentication.PolicyName,
+                new AuthorizationPolicyBuilder(McpAuthentication.SchemeName)
+                    .RequireAuthenticatedUser()
+                    .Build());
 
         services.AddCascadingAuthenticationState();
         services.AddScoped<AuthenticationStateProvider, RevalidatingSessionStateProvider>();
