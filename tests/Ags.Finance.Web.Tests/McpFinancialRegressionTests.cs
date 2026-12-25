@@ -6,6 +6,7 @@ using Ags.Finance.Modules.Transactions.Contracts;
 using Ags.Finance.SharedKernel;
 using Ags.Finance.Tests.Support;
 using Ags.Finance.Web.Mcp;
+using Ags.Finance.Web.Mcp.Protocol;
 using Ags.Finance.Web.Mcp.Tools;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,15 +42,48 @@ public sealed class McpFinancialRegressionTests : IDisposable
         Assert.Equal(5000, category.GetProperty("previousAverageCents").GetInt32());
     }
 
+    [Fact]
+    public async Task PurchaseSkipsAnInvoiceClosedBeforeItsCutoff()
+    {
+        await _factory.CreateUserAsync();
+        await using var scope = _factory.Services.CreateAsyncScope();
+        var services = scope.ServiceProvider;
+        var data = await CreateDataAsync(services);
+        var cardId = await CreateCardAsync(services, data.AccountId);
+        var purchase = new DateOnly(_today.Year, _today.Month, 10).AddMonths(1);
+        var closed = ReferenceMonth.FromDate(purchase).AddMonths(1);
+        var charge = await data.Entries.CreateAsync(new CreateEntryRequest(
+            purchase, data.MerchantId, data.SubcategoryId, data.AccountId, new Money(200m), Month: closed, CardExternalId: cardId));
+        Assert.True(charge.Succeeded, charge.Error);
+        var result = await services.GetRequiredService<IInvoiceLifecycle>().CloseAsync(cardId, closed);
+        Assert.True(result.Succeeded, result.Error);
+
+        var month = McpInputValidator.FormatMonth(closed);
+        var invoices = await QueryAsync("faturas", new { fromMonth = month, toMonth = month, cardId, hypotheticalPurchaseDate = purchase });
+
+        var target = invoices.GetProperty("hypotheticalPurchaseTargets")[0];
+        Assert.Equal(McpInputValidator.FormatMonth(closed.AddMonths(1)), target.GetProperty("suggestedReferenceMonth").GetString());
+    }
+
+    private static async Task<Guid> CreateCardAsync(IServiceProvider services, Guid accountId)
+    {
+        var accounts = services.GetRequiredService<IAccountCatalog>();
+        var card = await accounts.SaveCreditCardAsync(new SaveCreditCardRequest(
+            null, accountId, "Cartão Exemplo", CardBrand.Visa, new Money(5000m), 28, 5, true, "violet"));
+        Assert.True(card.Succeeded, card.Error);
+        return card.ExternalId!.Value;
+    }
+
     private async Task<JsonElement> QueryAsync(string name, object arguments)
     {
         var connectionString = _factory.Services.GetRequiredService<IConfiguration>()["ConnectionStrings:Finance"]!;
         await using var role = await McpReadOnlyTestRole.CreateAsync(connectionString);
         var options = new McpOptions { ReadOnlyConnectionString = role.ConnectionString };
         await using var readOnly = new McpReadOnlyScopeFactory(options, TimeProvider.System);
-        var tool = name switch
+        IMcpTool tool = name switch
         {
             "totais_por_categoria" => new TotaisPorCategoriaTool(readOnly, options, TimeProvider.System),
+            "faturas" => new FaturasTool(readOnly, options, TimeProvider.System),
             _ => throw new ArgumentOutOfRangeException(nameof(name)),
         };
         var connection = new McpAuthenticatedConnection(

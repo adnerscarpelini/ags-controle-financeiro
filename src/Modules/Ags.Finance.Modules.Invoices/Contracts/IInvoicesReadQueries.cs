@@ -30,6 +30,8 @@ public sealed record ReadOnlyInvoiceSummary(
     IReadOnlyList<InvoicePaymentDetails> Payments,
     IReadOnlyList<ProjectedEntryDetails> Entries);
 
+public sealed record PurchaseTarget(Guid CardExternalId, string CardName, int ClosingDay, bool IncludesClosingDay, ReferenceMonth Month, DateOnly DueDate);
+
 public sealed record ReadOnlyInvoicesResult(
     IReadOnlyList<ReadOnlyInvoiceSummary> Invoices,
     bool ProjectionComplete,
@@ -55,6 +57,8 @@ public sealed record ReadOnlyCashbackInvoice(
 /// <summary>Consultas puramente de leitura de faturas, limites e cashback para o MCP sem gravar ou fechar ciclos (#198, #210, #211, #214).</summary>
 public interface IInvoicesReadQueries
 {
+    Task<IReadOnlyList<PurchaseTarget>> GetPurchaseTargetsAsync(DateOnly purchaseDate, Guid? cardExternalId, CancellationToken cancellationToken = default);
+
     Task<ReadOnlyInvoicesResult> GetInvoicesAsync(
         ReferenceMonth? fromMonth,
         ReferenceMonth? toMonth,

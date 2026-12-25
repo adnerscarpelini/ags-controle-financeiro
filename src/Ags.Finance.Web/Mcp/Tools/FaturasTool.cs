@@ -73,32 +73,9 @@ internal sealed class FaturasTool(
         }
 
         var accountsById = (await accountsApi.GetAccountsAsync(false, cancellationToken)).ToDictionary(a => a.ExternalId, a => a.Name);
-        var cards = (await accountsApi.GetCreditCardsAsync(false, cancellationToken))
-            .Where(c => cardId is null || c.ExternalId == cardId.Value)
-            .ToList();
-
-        var purchaseSuggestions = new List<object>();
-        if (hypotheticalDate is { } pDate)
-        {
-            foreach (var card in cards)
-            {
-                var suggestion = await accountsApi.CalculateReferenceMonthAsync(pDate, card.ExternalId, cancellationToken);
-                if (suggestion.Month is { } suggestedMonth)
-                {
-                    var dueDay = Math.Min(card.DueDay, DateTime.DaysInMonth(suggestedMonth.Year, suggestedMonth.Month));
-                    purchaseSuggestions.Add(new
-                    {
-                        cardId = card.ExternalId,
-                        cardName = card.Name,
-                        purchaseDate = pDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                        includesClosingDay = card.IncludesClosingDay,
-                        closingDay = card.ClosingDay,
-                        suggestedReferenceMonth = McpInputValidator.FormatMonth(suggestedMonth),
-                        estimatedDueDate = new DateOnly(suggestedMonth.Year, suggestedMonth.Month, dueDay).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-                    });
-                }
-            }
-        }
+        var targets = hypotheticalDate is { } purchaseDate
+            ? await invoicesApi.GetPurchaseTargetsAsync(purchaseDate, cardId, cancellationToken)
+            : [];
 
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
         var projectionStatus = !result.ProjectionComplete
@@ -131,7 +108,16 @@ internal sealed class FaturasTool(
                 totalProjectedRemainingOpenCents = result.Invoices
                     .Where(i => i.Status != InvoiceStatus.Paid && i.ProjectedRemainingBalance.Amount > 0)
                     .Sum(i => McpInputValidator.ToCents(i.ProjectedRemainingBalance)),
-                hypotheticalPurchaseTargets = purchaseSuggestions,
+                hypotheticalPurchaseTargets = targets.Select(target => new
+                {
+                    cardId = target.CardExternalId,
+                    cardName = target.CardName,
+                    purchaseDate = hypotheticalDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                    includesClosingDay = target.IncludesClosingDay,
+                    closingDay = target.ClosingDay,
+                    suggestedReferenceMonth = McpInputValidator.FormatMonth(target.Month),
+                    estimatedDueDate = target.DueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+                }),
                 invoices = result.Invoices.Select(inv => new
                 {
                     cardId = inv.CardExternalId,

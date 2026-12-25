@@ -18,7 +18,7 @@ internal sealed partial class InvoiceCatalog
                 var calculated = await calendar.CalculateAsync(today, card.ExternalId, token);
                 if (calculated.Month is not { } month) { continue; }
                 var states = stored.Where(x => x.CardExternalId == card.ExternalId).ToDictionary(x => x.Month);
-                if (FirstOpenMonth(month, states, card) is { } current) { currentMonths[card.ExternalId] = current; }
+                if (InvoiceCalendar.FirstOpenMonth(month, states, card, clock) is { } current) { currentMonths[card.ExternalId] = current; }
             }
 
             // A fatura atual pode ainda não ter lançamentos gravados: gera as recorrentes do mês dela antes de somar.
