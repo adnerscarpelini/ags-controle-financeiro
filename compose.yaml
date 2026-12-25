@@ -45,6 +45,10 @@ services:
       Backup__ScheduleTime: ${AGS_BACKUP_TIME:-02:00}
       Backup__RetentionDays: ${AGS_BACKUP_RETENTION:-30}
       Notifications__ScheduleTime: ${AGS_NOTIFICATIONS_TIME:-03:00}
+      # MCP privado (opcional; fica desligado até configurar endereço canônico, papel somente leitura e ativar em /configuracoes/mcp)
+      Mcp__CanonicalBaseUrl: ${AGS_MCP_CANONICAL_URL:-}
+      Mcp__AllowedOrigins: ${AGS_MCP_ALLOWED_ORIGINS:-}
+      Mcp__ReadOnlyConnectionString: ${AGS_MCP_READONLY_CONNECTION_STRING:-}
       TZ: ${AGS_TIMEZONE:-America/Sao_Paulo}
     ports:
       # Único serviço publicado na LAN: o HTTPS da aplicação.
