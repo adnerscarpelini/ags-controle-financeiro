@@ -1,14 +1,12 @@
 -- Provisionamento reproduzível do papel somente leitura para consultas financeiras do MCP (#185).
 -- Execute conectado ao banco do AGS como usuário proprietário/administrador, informando a senha via psql:
---   psql "$ADMIN_CONN" -v mcp_password="'SENHA_FORTE_AQUI'" -f scripts/mcp-readonly-role.sql
+--   psql "$ADMIN_CONN" -v mcp_password="SENHA_FORTE_AQUI" -f scripts/mcp-readonly-role.sql
+\set ON_ERROR_STOP on
 
-DO $$
-BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ags_mcp_readonly') THEN
-        EXECUTE format('CREATE ROLE ags_mcp_readonly LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', :mcp_password);
-    END IF;
-END
-$$;
+-- O psql só substitui variáveis fora de blocos DO. Reexecutar preserva a senha existente.
+SELECT format('CREATE ROLE ags_mcp_readonly LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT', :'mcp_password')
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'ags_mcp_readonly')
+\gexec
 
 ALTER ROLE ags_mcp_readonly SET default_transaction_read_only = on;
 ALTER ROLE ags_mcp_readonly SET statement_timeout = '15s';

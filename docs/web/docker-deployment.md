@@ -244,7 +244,7 @@ O endpoint `/mcp` (Streamable HTTP sobre HTTPS) é **opcional** e nasce desativa
 1. **Provisionar o papel somente leitura no PostgreSQL (`ags_mcp_readonly`):**
    ```bash
    docker compose exec -T db psql -U postgres -d "${AGS_DB_NAME:-ags_finance}" \
-     -v mcp_password="'TROQUE_POR_SENHA_FORTE'" \
+     -v mcp_password="TROQUE_POR_SENHA_FORTE" \
      < scripts/mcp-readonly-role.sql
    ```
    O papel recebe `SELECT` apenas nos schemas financeiros (`accounts`, `transactions`, `invoices`, `reimbursements`, `preferences`) com `default_transaction_read_only = on`, sem acesso a `identity`, `diagnostics`, `attachments` ou `notifications`.
