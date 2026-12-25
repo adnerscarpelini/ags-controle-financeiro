@@ -1,6 +1,7 @@
 using Ags.Finance.Modules.Identity.Application;
 using Ags.Finance.Modules.Identity.Application.ChangePassword;
 using Ags.Finance.Modules.Identity.Application.CreateUser;
+using Ags.Finance.Modules.Identity.Application.Mcp;
 using Ags.Finance.Modules.Identity.Application.ResetPassword;
 using Ags.Finance.Modules.Identity.Application.SignIn;
 using Ags.Finance.Modules.Identity.Application.UserExists;
@@ -35,6 +36,11 @@ public static class DependencyInjection
         services.AddScoped<ISignIn, SignInHandler>();
         services.AddScoped<IValidateSession, ValidateSessionHandler>();
         services.AddScoped<IUserExists, UserExistsHandler>();
+        services.AddScoped<IMcpStore, McpStore>();
+        services.AddScoped<IMcpSettings, McpSettingsHandler>();
+        services.AddScoped<IMcpConnectionManagement, McpConnectionManagementHandler>();
+        services.AddScoped<IMcpConnectionAuthenticator, McpConnectionAuthenticatorHandler>();
+        services.AddScoped<IMcpUsageRecorder, McpUsageRecorderHandler>();
 
         return services;
     }
