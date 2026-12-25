@@ -5,6 +5,7 @@ using Ags.Finance.Modules.Transactions.Application.ManageClassifications;
 using Ags.Finance.Modules.Transactions.Application.ManageMerchants;
 using Ags.Finance.Modules.Transactions.Application.ManageMonthlyPlans;
 using Ags.Finance.Modules.Transactions.Application.ManageSavedFilters;
+using Ags.Finance.Modules.Transactions.Application.ReadQueries;
 using Ags.Finance.Modules.Transactions.Contracts;
 using Ags.Finance.Modules.Transactions.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -46,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IEntryAttachmentCatalog, EntryAttachmentCatalog>();
         services.AddScoped<IEntryImport>(provider => (EntryCatalog)provider.GetRequiredService<IEntryCatalog>());
         services.AddScoped<IEntryTotals, EntryTotals>();
+        services.AddScoped<ITransactionsReadQueries, TransactionsReadQueries>();
         services.AddScoped<ISavedFilterStore, SavedFilterStore>();
         services.AddScoped<ISavedFilterCatalog, SavedFilterCatalog>();
         services.TryAddScoped<IInvoiceWriteGuard, OpenInvoiceWriteGuard>();
