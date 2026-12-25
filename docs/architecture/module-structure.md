@@ -11,7 +11,7 @@ A aplicação é um **monólito modular**. Um único host web (`Ags.Finance.Web`
 | Módulo | Projeto | Responsável por | Pode consumir `Contracts` de |
 | --- | --- | --- | --- |
 | Attachments | `Ags.Finance.Modules.Attachments` | Arquivos originais, metadados, lixeira e integridade (#73) | — |
-| Identity | `Ags.Finance.Modules.Identity` | Usuário único, hash de senha, comandos `user create` e `user reset-password` | — |
+| Identity | `Ags.Finance.Modules.Identity` | Usuário único, hash de senha, comandos `user create` e `user reset-password`, autorizações de conexões MCP (#181) | — |
 | Accounts | `Ags.Finance.Modules.Accounts` | Bancos/logos, contas, cartões/finais (com percentual de cashback), calendário e arquivamento cadastral | — |
 | Transactions | `Ags.Finance.Modules.Transactions` | Categorias, descrições, lançamentos, parcelas, recorrência, efetivação, filtros salvos e planejamento mensal | Accounts, Attachments |
 | Invoices | `Ags.Finance.Modules.Invoices` | Faturas e suas situações, pagamentos, cashback previsto e recebido, descontos, ajustes e antecipação de parcelas | Accounts, Transactions, Preferences, Attachments |

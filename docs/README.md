@@ -62,6 +62,7 @@ Requisitos, critérios de aceite e dúvidas permanecem nas issues.
 - [Consistência financeira — decisões e fronteiras de domínio](architecture/financial-consistency.md)
 - [Reembolsos — modelo e fronteiras](architecture/reimbursements.md)
 - [Notificações — módulo e persistência (#164)](architecture/notifications.md)
+- [Arquitetura MCP de leitura (#180)](architecture/mcp.md)
 - [Sino de notificações (#165)](notifications/notification-bell.md)
 - [Vencimentos e rotina diária (#166)](notifications/due-items.md)
 - [Dicas do dia (#167)](notifications/daily-tips.md)
