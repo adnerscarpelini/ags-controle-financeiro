@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Ags.Finance.Modules.Identity.Contracts;
+using Ags.Finance.Web.Mcp.Protocol;
 using ModelContextProtocol.Protocol;
 
 namespace Ags.Finance.Web.Mcp;
@@ -9,6 +10,8 @@ internal sealed class McpToolDispatcher(
     McpToolCatalog catalog,
     IHttpContextAccessor httpContextAccessor,
     IServiceScopeFactory scopeFactory,
+    McpRateLimiter rateLimiter,
+    McpOptions options,
     TimeProvider clock)
 {
     public const string UniformDeniedMessage = "Operação não autorizada ou indisponível para esta conexão.";
@@ -42,6 +45,14 @@ internal sealed class McpToolDispatcher(
             return CreateErrorResult("access_denied", UniformDeniedMessage);
         }
 
+        if (!rateLimiter.TryAcquire(connection.ExternalId))
+        {
+            return CreateErrorResult(
+                "rate_limit_exceeded",
+                $"Limite de {options.RequestsPerMinute} requisições por minuto excedido para esta conexão.",
+                "Aguarde alguns segundos antes de continuar a consulta.");
+        }
+
         IReadOnlyDictionary<string, JsonElement>? arguments = parameters?.Arguments is { } rawArgs
             ? new Dictionary<string, JsonElement>(rawArgs, StringComparer.Ordinal)
             : null;
@@ -51,14 +62,24 @@ internal sealed class McpToolDispatcher(
             arguments,
             httpContext.RequestServices);
 
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutCts.CancelAfter(options.CallTimeout);
+
         CallToolResult result;
         try
         {
-            result = await tool.ExecuteAsync(executionContext, cancellationToken);
+            result = await tool.ExecuteAsync(executionContext, timeoutCts.Token);
         }
         catch (McpReadOnlyUnavailableException)
         {
             return CreateErrorResult("read_only_unavailable", "A conexão de leitura financeira do MCP está indisponível.");
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return CreateErrorResult(
+                "timeout",
+                $"A consulta excedeu o tempo limite de {(int)options.CallTimeout.TotalSeconds} segundos.",
+                "Reduza o intervalo consultado ou o tamanho da página.");
         }
 
         // Revalida antes de devolver: se a conexão foi revogada ou alterada durante a consulta, descarta a resposta.

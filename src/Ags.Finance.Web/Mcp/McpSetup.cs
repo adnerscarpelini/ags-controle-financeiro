@@ -1,3 +1,4 @@
+using Ags.Finance.Web.Mcp.Protocol;
 using ModelContextProtocol.Protocol;
 
 namespace Ags.Finance.Web.Mcp;
@@ -10,6 +11,8 @@ internal static class McpSetup
         services.AddSingleton(options);
         services.AddScoped<McpAdminSessionValidator>();
         services.AddSingleton<IMcpReadOnlyScopeFactory, McpReadOnlyScopeFactory>();
+        services.AddSingleton<McpCursorCodec>();
+        services.AddSingleton<McpRateLimiter>();
         services.AddSingleton<McpToolCatalog>();
         services.AddSingleton<McpToolDispatcher>();
         services.AddHttpContextAccessor();
