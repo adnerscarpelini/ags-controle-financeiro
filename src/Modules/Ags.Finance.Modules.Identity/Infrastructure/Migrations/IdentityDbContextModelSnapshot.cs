@@ -29,5 +29,42 @@ internal sealed class IdentityDbContextModelSnapshot : ModelSnapshot
             b.HasIndex("ExternalId").IsUnique();
             b.ToTable("users", "identity");
         });
+
+        modelBuilder.Entity("Ags.Finance.Modules.Identity.Domain.McpSettings", b =>
+        {
+            b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint")
+                .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
+            b.Property<bool>("IsEnabled").HasColumnType("boolean");
+            b.Property<Guid>("InstallationGeneration").HasColumnType("uuid");
+            b.Property<Guid>("ExternalId").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone");
+            b.HasKey("Id");
+            b.HasIndex("ExternalId").IsUnique();
+            b.ToTable("mcp_settings", "identity");
+        });
+
+        modelBuilder.Entity("Ags.Finance.Modules.Identity.Domain.McpConnection", b =>
+        {
+            b.Property<long>("Id").ValueGeneratedOnAdd().HasColumnType("bigint")
+                .HasAnnotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn);
+            b.Property<string>("Name").IsRequired().HasMaxLength(100).HasColumnType("character varying(100)");
+            b.Property<string>("TokenPrefix").IsRequired().HasMaxLength(32).HasColumnType("character varying(32)");
+            b.Property<string>("SecretHash").IsRequired().HasMaxLength(128).HasColumnType("character varying(128)");
+            b.Property<DateTimeOffset>("ExpiresAt").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset?>("RevokedAt").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset?>("LastUsedAt").HasColumnType("timestamp with time zone");
+            b.Property<int>("Version").IsConcurrencyToken().HasColumnType("integer");
+            b.Property<string>("UserSecurityStamp").IsRequired().HasMaxLength(64).HasColumnType("character varying(64)");
+            b.Property<Guid>("InstallationGeneration").HasColumnType("uuid");
+            b.Property<string>("PermissionsSerialized").IsRequired().HasColumnType("text");
+            b.Property<Guid>("ExternalId").HasColumnType("uuid");
+            b.Property<DateTimeOffset>("CreatedAt").HasColumnType("timestamp with time zone");
+            b.Property<DateTimeOffset>("UpdatedAt").HasColumnType("timestamp with time zone");
+            b.HasKey("Id");
+            b.HasIndex("ExternalId").IsUnique();
+            b.HasIndex("TokenPrefix").IsUnique();
+            b.ToTable("mcp_connections", "identity");
+        });
     }
 }

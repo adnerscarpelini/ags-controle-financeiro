@@ -15,6 +15,10 @@ internal sealed class IdentityDbContext : DbContext
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<McpSettings> McpSettings => Set<McpSettings>();
+
+    public DbSet<McpConnection> McpConnections => Set<McpConnection>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         PersistenceConventions.ConfigureValueConversions(configurationBuilder);
