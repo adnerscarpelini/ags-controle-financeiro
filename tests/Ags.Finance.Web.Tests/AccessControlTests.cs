@@ -116,7 +116,7 @@ public sealed class AccessControlTests : IDisposable
             .Order()
             .ToList();
 
-        Assert.Equal(["/account/password", "/account/sign-in", "/account/sign-out"], writes);
+        Assert.Equal(["/account/password", "/account/sign-in", "/account/sign-out", "/mcp/"], writes);
     }
 
     [Theory]
