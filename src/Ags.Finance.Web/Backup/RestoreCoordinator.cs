@@ -1,4 +1,6 @@
+using Ags.Finance.Modules.Identity.Contracts;
 using Ags.Finance.Web.Hosting;
+using Ags.Finance.Web.Mcp;
 using Ags.Finance.Web.Persistence;
 
 namespace Ags.Finance.Web.Backup;
@@ -15,7 +17,8 @@ internal sealed class RestoreCoordinator(
     IServiceProvider services,
     IHostApplicationLifetime lifetime,
     TimeProvider clock,
-    ILogger<RestoreCoordinator> logger)
+    ILogger<RestoreCoordinator> logger,
+    McpMaintenanceCoordinator? mcpMaintenance = null)
 {
     /// <summary>Tempo para requisições em andamento terminarem antes de a restauração começar.</summary>
     public TimeSpan Settle { get; init; } = TimeSpan.FromSeconds(3);
@@ -30,6 +33,11 @@ internal sealed class RestoreCoordinator(
         var finished = false;
         try
         {
+            if (mcpMaintenance is not null)
+            {
+                await mcpMaintenance.SuspendAndDrainAsync(Settle, cancellationToken);
+            }
+
             await Task.Delay(Settle, clock, cancellationToken);
             var result = await backups.RestoreAsync(name, forceDisconnect: true, cancellationToken);
             if (!result.Succeeded)
@@ -42,6 +50,12 @@ internal sealed class RestoreCoordinator(
             {
                 var timeout = TimeSpan.FromSeconds(60);
                 await DatabaseStartup.InitializeAsync(services, environment.ConnectionString, timeout, logger, cancellationToken);
+                await using var scope = services.CreateAsyncScope();
+                var mcpSettings = scope.ServiceProvider.GetService<IMcpSettings>();
+                if (mcpSettings is not null)
+                {
+                    await mcpSettings.InvalidateAfterRestoreAsync(cancellationToken);
+                }
             }
             catch (Exception exception) when (exception is InvalidOperationException or Npgsql.NpgsqlException)
             {
@@ -58,6 +72,7 @@ internal sealed class RestoreCoordinator(
         {
             if (!finished)
             {
+                mcpMaintenance?.Resume();
                 maintenance.Exit();
             }
         }

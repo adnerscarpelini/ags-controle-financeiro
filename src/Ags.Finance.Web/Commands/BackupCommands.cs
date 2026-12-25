@@ -4,6 +4,7 @@ using Ags.Finance.Modules.Attachments;
 using Ags.Finance.Modules.Attachments.Contracts;
 using Ags.Finance.Modules.Diagnostics;
 using Ags.Finance.Modules.Identity;
+using Ags.Finance.Modules.Identity.Contracts;
 using Ags.Finance.Modules.Invoices;
 using Ags.Finance.Modules.Notifications;
 using Ags.Finance.Modules.Preferences;
@@ -134,8 +135,12 @@ internal sealed class BackupCommands(BackupService service, BackupSettings setti
             .AddNotificationsModule(connectionString)
             .BuildServiceProvider();
         await DatabaseStartup.InitializeAsync(provider, connectionString, TimeSpan.FromSeconds(30), NullLogger.Instance, cancellationToken);
+        await using (var scope = provider.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IMcpSettings>().InvalidateAfterRestoreAsync(cancellationToken);
+        }
 
-        terminal.WriteLine($"Restauração concluída a partir de {name}. Reinicie a aplicação: docker compose up -d app");
+        terminal.WriteLine($"Restauração concluída a partir de {name}. Conexões MCP foram desativadas e invalidadas. Reinicie a aplicação: docker compose up -d app");
         return UserCommands.Success;
     }
 }

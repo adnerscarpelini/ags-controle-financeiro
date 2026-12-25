@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Ags.Finance.Web.Mcp;
+
 namespace Ags.Finance.Web.Backup;
 
 /// <summary>Enquanto ativo, a aplicação só responde 503 (manutenção): ninguém grava durante uma restauração.</summary>
@@ -38,6 +41,20 @@ internal static class MaintenanceMiddleware
 
             context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
             context.Response.Headers.RetryAfter = "30";
+
+            if (context.Request.Path.StartsWithSegments(McpOptions.EndpointPath, StringComparison.OrdinalIgnoreCase))
+            {
+                context.Response.ContentType = "application/json; charset=utf-8";
+                await context.Response.WriteAsync(
+                    JsonSerializer.Serialize(new
+                    {
+                        error = "service_unavailable",
+                        message = "Serviço temporariamente indisponível para manutenção.",
+                    }),
+                    context.RequestAborted);
+                return;
+            }
+
             context.Response.ContentType = "text/html; charset=utf-8";
             await context.Response.WriteAsync(Page, context.RequestAborted);
         });
