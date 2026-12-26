@@ -6,6 +6,10 @@
 
 Aplicação web pessoal em .NET 10, ASP.NET Core e Blazor, acessada pelo computador e celular na rede local.
 
+[![MCP no AGS Finanças. Veja as dez consultas financeiras de leitura em ação no MCP Inspector.](docs/mcp/overview.png)](docs/mcp/README.md)
+
+**[Conheça as 10 ferramentas MCP](docs/mcp/README.md)** · [Exemplos de chamadas](docs/mcp/README.md#catalogo) · [Como conectar](docs/mcp/README.md#conectar)
+
 ![Dashboard com dados fictícios: faixa Hoje com o saldo das contas correntes e as faturas a pagar](docs/screenshots/dashboard.png)
 
 > **[Veja a galeria de telas →](docs/screenshots/README.md)** Lançamentos, cartões, faturas, cashback, planejamento,
