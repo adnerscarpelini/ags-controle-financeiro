@@ -18,13 +18,25 @@ DO $$
 DECLARE
     fin_schema TEXT;
     blocked_schema TEXT;
+    db_owner TEXT;
 BEGIN
+    EXECUTE format('GRANT CONNECT ON DATABASE %I TO ags_mcp_readonly', current_database());
+
+    SELECT pg_get_userbyid(datdba)
+    INTO db_owner
+    FROM pg_database
+    WHERE datname = current_database();
+
     FOREACH fin_schema IN ARRAY ARRAY['accounts', 'transactions', 'invoices', 'reimbursements', 'preferences']
     LOOP
         IF EXISTS (SELECT 1 FROM information_schema.schemata WHERE schema_name = fin_schema) THEN
             EXECUTE format('GRANT USAGE ON SCHEMA %I TO ags_mcp_readonly', fin_schema);
             EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO ags_mcp_readonly', fin_schema);
             EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON TABLES TO ags_mcp_readonly', fin_schema);
+
+            IF db_owner IS NOT NULL AND db_owner <> current_user THEN
+                EXECUTE format('ALTER DEFAULT PRIVILEGES FOR ROLE %I IN SCHEMA %I GRANT SELECT ON TABLES TO ags_mcp_readonly', db_owner, fin_schema);
+            END IF;
         END IF;
     END LOOP;
 
