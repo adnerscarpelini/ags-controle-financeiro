@@ -1,5 +1,6 @@
 using Ags.Finance.Modules.Accounts.Contracts;
 using Ags.Finance.Modules.Invoices.Contracts;
+using Ags.Finance.Modules.Invoices.Domain;
 using Ags.Finance.Modules.Preferences.Contracts;
 using Ags.Finance.Modules.Transactions.Contracts;
 using Ags.Finance.SharedKernel;
@@ -14,6 +15,25 @@ internal sealed class InvoicesReadQueries(
     IPreferences preferences,
     TimeProvider clock) : IInvoicesReadQueries
 {
+    public async Task<IReadOnlyList<PurchaseTarget>> GetPurchaseTargetsAsync(DateOnly purchaseDate, Guid? cardExternalId, CancellationToken cancellationToken = default)
+    {
+        var cards = await accounts.GetCreditCardsAsync(false, cancellationToken);
+        var states = (await store.GetAsync(cancellationToken)).ToLookup(x => x.CardExternalId);
+        var targets = new List<PurchaseTarget>();
+        foreach (var card in cards.Where(c => cardExternalId is null || c.ExternalId == cardExternalId))
+        {
+            var calculated = await accounts.CalculateReferenceMonthAsync(purchaseDate, card.ExternalId, cancellationToken);
+            if (calculated.Month is not { } month) { continue; }
+
+            var byMonth = states[card.ExternalId].ToDictionary(x => x.Month);
+            if (InvoiceCalendar.FirstOpenMonth(month, byMonth, card, clock) is not { } suggested) { continue; }
+            targets.Add(new PurchaseTarget(card.ExternalId, card.Name, card.ClosingDay, card.IncludesClosingDay,
+                suggested, InvoiceClosingDate.DueDate(suggested, card.DueDay)));
+        }
+
+        return targets;
+    }
+
     public async Task<ReadOnlyInvoicesResult> GetInvoicesAsync(
         ReferenceMonth? fromMonth,
         ReferenceMonth? toMonth,
@@ -87,7 +107,7 @@ internal sealed class InvoicesReadQueries(
             .ToList();
 
         var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
-        _ = await preferences.GetAsync(cancellationToken);
+        var sumUpfront = (await preferences.GetAsync(cancellationToken)).RecurringInvoices == RecurringInvoiceMode.SumUpfront;
 
         var summaries = new List<ReadOnlyInvoiceSummary>(allKeys.Count);
         foreach (var key in allKeys)
@@ -98,10 +118,10 @@ internal sealed class InvoicesReadQueries(
 
             var items = cardEntries.GetValueOrDefault(key) ?? [];
             var state = states.GetValueOrDefault(key);
-            var dates = ComputeInvoiceDates(card, key.Month);
+            var dates = new InvoiceDates(InvoiceClosingDate.Date(key.Month, card.ClosingDay, card.DueDay), InvoiceClosingDate.DueDate(key.Month, card.DueDay));
 
             // Resolve situação em memória na data de corte sem gravar fechamento.
-            var status = ResolveStatus(state, dates.ClosingDate, today);
+            var status = InvoiceCalendar.Status(key.Month, state, card, clock);
             var isProjectedInvoice = state is null && items.All(i => i.IsProjected);
 
             var forecastItems = status == Contracts.InvoiceStatus.Open
@@ -125,8 +145,9 @@ internal sealed class InvoicesReadQueries(
                 .Where(p => p.Kind == Contracts.InvoicePaymentKind.Cashback)
                 .Sum(p => p.Amount.Amount);
 
-            var remaining = launchedAmount - paymentsTotal - discountsTotal - cashbackAppliedTotal;
-            var projectedRemaining = projectedTotal - paymentsTotal - discountsTotal - cashbackAppliedTotal;
+            var deductions = paymentsTotal + discountsTotal + cashbackAppliedTotal;
+            var remaining = (sumUpfront ? projectedTotal : launchedAmount) - deductions;
+            var projectedRemaining = projectedTotal - deductions;
 
             var rawExpectedCashback = Math.Max(
                 0m,
@@ -261,42 +282,5 @@ internal sealed class InvoicesReadQueries(
         }
 
         return result;
-    }
-
-    private static Contracts.InvoiceStatus ResolveStatus(Domain.Invoice? state, DateOnly closingDate, DateOnly today)
-    {
-        if (state is null)
-        {
-            return closingDate < today ? Contracts.InvoiceStatus.Closed : Contracts.InvoiceStatus.Open;
-        }
-
-        if (state.Status == Domain.InvoiceStatus.Paid)
-        {
-            return Contracts.InvoiceStatus.Paid;
-        }
-
-        if (state.Status == Domain.InvoiceStatus.Closed)
-        {
-            return Contracts.InvoiceStatus.Closed;
-        }
-
-        if (!state.AutoCloseSuppressed && closingDate < today)
-        {
-            return Contracts.InvoiceStatus.Closed;
-        }
-
-        return Contracts.InvoiceStatus.Open;
-    }
-
-    private static InvoiceDates ComputeInvoiceDates(CreditCardDetails card, ReferenceMonth month)
-    {
-        var dueDay = Math.Min(card.DueDay, DateTime.DaysInMonth(month.Year, month.Month));
-        var dueDate = new DateOnly(month.Year, month.Month, dueDay);
-
-        var closingMonth = card.ClosingDay < card.DueDay ? month : month.AddMonths(-1);
-        var closingDay = Math.Min(card.ClosingDay, DateTime.DaysInMonth(closingMonth.Year, closingMonth.Month));
-        var closingDate = new DateOnly(closingMonth.Year, closingMonth.Month, closingDay);
-
-        return new InvoiceDates(closingDate, dueDate);
     }
 }
