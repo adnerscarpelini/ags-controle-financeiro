@@ -69,12 +69,12 @@ internal sealed class TransactionsReadQueries(
                     projectedRaw.AddRange(plan.Entries);
                 }
             }
-            else if (fromDate is { } fd && toDate is { } td)
+            else if ((toDate ?? toMonth?.LastDay) is { } through)
             {
                 var plan = await planner.PlanAsync(
                     activeDefinitions,
                     existing,
-                    new EntryFilter(FromDate: fd, ToDate: td),
+                    new EntryFilter(FromDate: fromDate, ToDate: through),
                     invoiceGuard.CheckRecurringAsync,
                     cancellationToken,
                     cashbackPercents);
@@ -242,7 +242,7 @@ internal sealed class TransactionsReadQueries(
     }
 
     public async Task<ProjectedTransfersResult> GetProjectedRecurringTransfersAsync(
-        DateOnly from,
+        DateOnly? from,
         DateOnly to,
         CancellationToken cancellationToken = default)
     {
@@ -262,7 +262,7 @@ internal sealed class TransactionsReadQueries(
 
         foreach (var occ in persisted)
         {
-            if (occ.Date >= from && occ.Date <= to)
+            if ((from is null || occ.Date >= from) && occ.Date <= to)
             {
                 results.Add(new ProjectedTransferOccurrence(
                     occ.ExternalId,
@@ -278,11 +278,13 @@ internal sealed class TransactionsReadQueries(
             }
         }
 
-        var startMonth = new DateOnly(from.Year, from.Month, 1);
         var endMonth = new DateOnly(to.Year, to.Month, 1);
 
         foreach (var series in seriesList.Where(s => s.IsActive))
         {
+            var startMonth = from is { } lower && lower > series.StartMonth
+                ? new DateOnly(lower.Year, lower.Month, 1)
+                : series.StartMonth;
             for (var month = startMonth; month <= endMonth; month = month.AddMonths(1))
             {
                 if (!series.Includes(month) || existingKeys.Contains((series.ExternalId, month)))
