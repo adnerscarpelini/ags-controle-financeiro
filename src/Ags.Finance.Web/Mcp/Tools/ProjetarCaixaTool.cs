@@ -20,7 +20,7 @@ internal sealed class ProjetarCaixaTool(
         "horizonDate", "accountId", "floorCents", "reservedInBalanceCents",
         "plannedContributionCents", "extraIncomeCents", "extraIncomeDate",
         "extraExpenseCents", "extraExpenseDate", "invoicePrepaymentCents",
-        "invoicePrepaymentDueDate", "includeUncertainInflows",
+        "invoicePrepaymentDueDate", "invoicePrepaymentCardId", "includeUncertainInflows",
     };
 
     private static readonly JsonElement s_inputSchema = McpJson.ParseSchema("""
@@ -39,8 +39,9 @@ internal sealed class ProjetarCaixaTool(
             "extraExpenseCents": { "type": "integer", "minimum": 0, "description": "Despesa adicional hipotética em centavos" },
             "extraExpenseDate": { "type": "string", "description": "Vencimento da despesa adicional hipotética (padrão hoje)" },
             "invoicePrepaymentCents": { "type": "integer", "minimum": 0, "description": "Antecipação hipotética de fatura hoje (abate a obrigação na data de vencimento)" },
-            "invoicePrepaymentDueDate": { "type": "string", "description": "Data de vencimento da fatura abatida pela antecipação" },
-            "includeUncertainInflows": { "type": "boolean", "description": "Incluir receitas pendentes/projetadas (padrão true)" }
+            "invoicePrepaymentDueDate": { "type": "string", "description": "Vencimento obrigatório entre hoje e o horizonte para antecipar uma fatura" },
+            "invoicePrepaymentCardId": { "type": "string", "format": "uuid", "description": "Cartão da fatura, obrigatório quando há mais de uma no mesmo vencimento" },
+            "includeUncertainInflows": { "type": "boolean", "description": "Incluir receitas pendentes e projetadas apenas em cenário condicional (padrão false)" }
           }
         }
         """);
@@ -90,7 +91,14 @@ internal sealed class ProjetarCaixaTool(
         var (includeUncertainInflows, e12) = McpInputValidator.ReadOptionalBool(context.Arguments, "includeUncertainInflows");
         if (e12 is not null) { return McpToolDispatcher.CreateErrorResult("invalid_parameters", e12); }
 
-        var useUncertainInflows = includeUncertainInflows ?? true;
+        var (prepayCardId, e13) = McpInputValidator.ReadOptionalGuid(context.Arguments, "invoicePrepaymentCardId");
+        if (e13 is not null) { return McpToolDispatcher.CreateErrorResult("invalid_parameters", e13); }
+        if (prepayCents is > 0 && (prepayDueDate is null || prepayDueDate < today || prepayDueDate > horizonDate))
+        {
+            return McpToolDispatcher.CreateErrorResult("invalid_parameters", "Informe o vencimento da fatura entre hoje e o horizonte da simulação.");
+        }
+
+        var useUncertainInflows = includeUncertainInflows ?? false;
         var floor = floorCents ?? 0;
         var reservedInBalance = reservedInBalanceCents ?? 0;
 
@@ -112,16 +120,23 @@ internal sealed class ProjetarCaixaTool(
             selectedAccounts = allAccounts.Where(a => a.IsActive && a.Kind == AccountKind.Checking).ToList();
         }
 
+        if (selectedAccounts.Count == 0)
+        {
+            return McpToolDispatcher.CreateErrorResult("incomplete_projection", "Selecione uma conta para determinar o saldo inicial.");
+        }
+
         var selectedIds = selectedAccounts.Select(a => a.ExternalId).ToHashSet();
 
         long openingBalanceCents = 0;
         foreach (var acc in selectedAccounts)
         {
             var bal = await transactions.GetEffectiveAccountBalanceAsync(acc.ExternalId, today, cancellationToken);
-            if (bal is not null)
+            if (bal is null)
             {
-                openingBalanceCents += McpInputValidator.ToCents(bal.EffectiveBalance);
+                return McpToolDispatcher.CreateErrorResult("incomplete_projection", "Saldo inicial indisponível para a conta selecionada.");
             }
+
+            openingBalanceCents += McpInputValidator.ToCents(bal.EffectiveBalance);
         }
 
         var eventsByDate = new Dictionary<DateOnly, List<DailyEvent>>();
@@ -141,23 +156,42 @@ internal sealed class ProjetarCaixaTool(
         long overduePendingOutflowsCents = 0;
 
         // 1. Pendências e recorrências fora do cartão.
-        var entriesRes = await transactions.GetEntriesWithProjectedRecurrencesAsync(today.AddMonths(-6), horizonDate, null, null, cancellationToken);
+        var entriesRes = await transactions.GetEntriesWithProjectedRecurrencesAsync(null, horizonDate, null, null, cancellationToken);
         foreach (var item in entriesRes.Entries)
         {
             var e = item.Entry;
-            if (e.CardExternalId is not null || e.IsEffective) { continue; }
-            if (!selectedIds.Contains(e.AccountExternalId)) { continue; }
-            if (e.Date > horizonDate.Value) { continue; }
-
+            if (e.CardExternalId is not null || !selectedIds.Contains(e.AccountExternalId)) { continue; }
             var cents = McpInputValidator.ToCents(e.Amount);
+            if (e.IsEffective)
+            {
+                // O saldo de abertura só inclui baixas com data efetiva até hoje.
+                if (e.EffectiveDate is { } effective && effective > today)
+                {
+                    AddEvent(effective, cents, e.MerchantName, "effective_entry");
+                }
+
+                continue;
+            }
+
             if (cents > 0 && !useUncertainInflows) { continue; }
             if (cents < 0 && e.Date < today) { overduePendingOutflowsCents += -cents; }
 
             AddEvent(e.Date, cents, e.MerchantName, item.IsProjected ? "projected_entry" : "pending_entry");
         }
 
+        var movements = await transactions.GetConfirmedMovementsAsync(cancellationToken: cancellationToken);
+        var futureOperations = movements
+            .Where(m => selectedIds.Contains(m.AccountExternalId) && m.Date > today && m.Date <= horizonDate)
+            .GroupBy(m => (m.Date, m.OperationExternalId));
+        foreach (var operation in futureOperations)
+        {
+            // Os dois lados de uma transferência interna se anulam também no mínimo intradiário.
+            var netCents = operation.Sum(m => McpInputValidator.ToCents(m.Amount));
+            if (netCents != 0) { AddEvent(operation.Key.Date, netCents, "Movimentação confirmada", "confirmed_movement"); }
+        }
+
         // 2. Transferências recorrentes não confirmadas que entram ou saem do conjunto de contas.
-        var transfersRes = await transactions.GetProjectedRecurringTransfersAsync(today.AddMonths(-1), horizonDate.Value, cancellationToken);
+        var transfersRes = await transactions.GetProjectedRecurringTransfersAsync(null, horizonDate.Value, cancellationToken);
         foreach (var tr in transfersRes.Occurrences.Where(t => !t.IsConfirmed))
         {
             var srcIn = selectedIds.Contains(tr.SourceAccountExternalId);
@@ -167,6 +201,7 @@ internal sealed class ProjetarCaixaTool(
             var cents = McpInputValidator.ToCents(tr.Amount);
             if (srcIn)
             {
+                if (tr.Date < today) { overduePendingOutflowsCents += cents; }
                 AddEvent(tr.Date, -cents, "Transferência recorrente (saída)", tr.IsProjected ? "projected_transfer" : "pending_transfer");
             }
             else if (useUncertainInflows)
@@ -176,18 +211,41 @@ internal sealed class ProjetarCaixaTool(
         }
 
         // 3. Obrigações remanescentes de faturas de cartão por vencimento.
-        var fromMonth = ReferenceMonth.FromDate(today).AddMonths(-1);
-        var toMonth = ReferenceMonth.FromDate(horizonDate.Value).AddMonths(1);
-        var invoicesRes = await invoicesApi.GetInvoicesAsync(fromMonth, toMonth, null, cancellationToken);
-        foreach (var inv in invoicesRes.Invoices)
+        var toMonth = ReferenceMonth.FromDate(horizonDate.Value);
+        var invoicesRes = await invoicesApi.GetInvoicesAsync(null, toMonth, null, cancellationToken);
+        var obligations = invoicesRes.Invoices
+            .Where(inv => inv.Status != InvoiceStatus.Paid && inv.DueDate <= horizonDate.Value
+                && selectedIds.Contains(inv.SuggestedAccountExternalId) && inv.ProjectedRemainingBalance.Amount > 0)
+            .ToList();
+
+        ReadOnlyInvoiceSummary? prepaidInvoice = null;
+        var advance = prepayCents ?? 0;
+        if (advance > 0)
         {
-            if (inv.Status == InvoiceStatus.Paid) { continue; }
-            if (inv.DueDate > horizonDate.Value) { continue; }
-            if (!selectedIds.Contains(inv.SuggestedAccountExternalId)) { continue; }
+            var matches = obligations.Where(inv => inv.DueDate == prepayDueDate
+                && (prepayCardId is null || inv.CardExternalId == prepayCardId)).ToList();
+            if (matches.Count != 1)
+            {
+                return McpToolDispatcher.CreateErrorResult("invalid_parameters", matches.Count == 0
+                    ? "Nenhuma fatura com saldo em aberto corresponde ao vencimento e às contas selecionadas."
+                    : "Há mais de uma fatura no vencimento. Informe 'invoicePrepaymentCardId'.");
+            }
 
+            prepaidInvoice = matches[0];
+            if (advance > McpInputValidator.ToCents(prepaidInvoice.ProjectedRemainingBalance))
+            {
+                return McpToolDispatcher.CreateErrorResult("invalid_parameters", "A antecipação ultrapassa o saldo projetado da fatura.");
+            }
+
+            AddEvent(today, -advance, "Antecipação hipotética de fatura", "hypothesis");
+        }
+
+        foreach (var inv in obligations)
+        {
             var remainingCents = McpInputValidator.ToCents(inv.ProjectedRemainingBalance);
-            if (remainingCents <= 0) { continue; }
-
+            if (inv == prepaidInvoice) { remainingCents -= advance; }
+            if (remainingCents == 0) { continue; }
+            if (inv.DueDate < today) { overduePendingOutflowsCents += remainingCents; }
             AddEvent(inv.DueDate, -remainingCents, $"Fatura {inv.CardName} ({McpInputValidator.FormatMonth(inv.Month)})", "card_invoice");
         }
 
@@ -205,15 +263,6 @@ internal sealed class ProjetarCaixaTool(
         if (extraExpenseCents is > 0)
         {
             AddEvent(extraExpenseDate ?? today, -extraExpenseCents.Value, "Despesa adicional hipotética", "hypothesis");
-        }
-
-        if (prepayCents is > 0)
-        {
-            AddEvent(today, -prepayCents.Value, "Antecipação hipotética de fatura", "hypothesis");
-            if (prepayDueDate is { } due && due >= today && due <= horizonDate.Value)
-            {
-                AddEvent(due, prepayCents.Value, "Abatimento correspondente no vencimento da fatura", "hypothesis");
-            }
         }
 
         // Simulação diária conservadora: saídas antes de entradas incertas no mesmo dia.
@@ -267,10 +316,11 @@ internal sealed class ProjetarCaixaTool(
         }
 
         var marginAboveFloor = lowestBalance - floor;
-        var safeAdditionalTodayCents = Math.Max(0, marginAboveFloor);
+        var incomplete = !entriesRes.ProjectionComplete || !invoicesRes.ProjectionComplete || transfersRes.Error is not null;
+        long? safeAdditionalTodayCents = incomplete ? null : Math.Max(0, marginAboveFloor);
         var deficitToPreserveFloorCents = marginAboveFloor < 0 ? -marginAboveFloor : 0;
 
-        var projectionStatus = !entriesRes.ProjectionComplete || !invoicesRes.ProjectionComplete
+        var projectionStatus = incomplete
             ? McpProjectionStatus.IncompleteProjection
             : McpProjectionStatus.IncludesProjected;
 
@@ -291,13 +341,18 @@ internal sealed class ProjetarCaixaTool(
                 plannedContributionCents = plannedContributionCents ?? 0,
                 extraIncomeCents = extraIncomeCents ?? 0,
                 extraExpenseCents = extraExpenseCents ?? 0,
-                invoicePrepaymentCents = prepayCents ?? 0,
+                invoicePrepaymentCents = advance,
+                invoicePrepaymentDueDate = prepayDueDate,
+                invoicePrepaymentCardId = prepaidInvoice?.CardExternalId,
                 includeUncertainInflows = useUncertainInflows,
             },
             null,
             new
             {
-                assumptions = "Projeção conservadora: débitos do dia são avaliados antes de entradas incertas do mesmo dia. Reembolsos pendentes não são somados como caixa disponível.",
+                assumptions = useUncertainInflows
+                    ? "Margem condicionada ao recebimento das entradas pendentes e projetadas. Débitos precedem entradas no mesmo dia."
+                    : "Receitas pendentes e projetadas ficam fora da margem. Débitos precedem entradas no mesmo dia.",
+                projectionGap = incomplete ? "Projeção incompleta. A margem disponível depende da conferência dos compromissos." : null,
                 accountsIncluded = selectedAccounts.Select(a => new { accountId = a.ExternalId, name = a.Name, kind = a.Kind.ToString().ToLowerInvariant() }),
                 openingEffectiveBalanceCents = openingBalanceCents,
                 reservedInBalanceCents = reservedInBalance,
@@ -308,6 +363,7 @@ internal sealed class ProjetarCaixaTool(
                 endBalanceCents = running,
                 floorCents = floor,
                 safeAdditionalTodayCents,
+                marginDependsOnUncertainInflows = useUncertainInflows,
                 deficitToPreserveFloorCents,
                 firstDeficitDate = firstDeficitDate?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
                 timeline,

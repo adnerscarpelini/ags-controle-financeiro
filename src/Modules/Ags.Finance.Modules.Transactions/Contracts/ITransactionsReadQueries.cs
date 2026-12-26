@@ -103,7 +103,7 @@ public interface ITransactionsReadQueries
         CancellationToken cancellationToken = default);
 
     Task<ProjectedTransfersResult> GetProjectedRecurringTransfersAsync(
-        DateOnly from,
+        DateOnly? from,
         DateOnly to,
         CancellationToken cancellationToken = default);
 
