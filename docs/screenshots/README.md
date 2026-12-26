@@ -10,6 +10,14 @@ de aproximadamente 1440 × 900, salvo quando indicado. Esta galeria nasceu da
 [#135](https://github.com/adnerscarpelini/ags-controle-financeiro/issues/135) e acompanha a reformulação visual
 do aplicativo.
 
+> **[Veja o MCP em ação →](../mcp/README.md)** Conheça as dez consultas financeiras e acompanhe a execução de cada uma no MCP Inspector.
+
+## Conexões MCP
+
+Em **Configurações → Conexões MCP**, o titular escolhe as consultas permitidas para cada assistente, define a validade e pode revogar o acesso.
+
+[![Conexões MCP no tema escuro com três autorizações fictícias e conjuntos de permissões diferentes](../mcp/connections.png)](../mcp/README.md#permissoes)
+
 ## Dashboard
 
 Faixa Hoje com o saldo das contas correntes, as faturas a pagar, as pendências dos próximos dias e as atrasadas
